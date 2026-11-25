@@ -276,41 +276,68 @@ def power_operation(serial: str, name: str, operation: str, limit: list[str] | N
 
 
 def latest_sensor(sensor_name: str, macs: list[str], *, seconds_ago: int = 180) -> dict[str, float]:
-    """Latest Argus sensor reading per BMC MAC. Values are in the sensor's native unit (watts for TotalPowerOut)."""
+    """Latest sensor reading per BMC MAC from Prometheus. Watts for TotalPowerOut."""
     cleaned = [str(m).strip().lower() for m in macs if m]
-    if not cleaned or not enabled():
+    if not cleaned:
         return {}
     key = f"{sensor_name}|{','.join(sorted(cleaned))}|{seconds_ago}"
     now = time.time()
     hit = _sensor_cache.get(key)
     if hit and now - hit[0] < _SENSOR_TTL_S:
         return dict(hit[1])
-    params: list[tuple[str, str]] = [
-        ("sensor_name", sensor_name),
-        ("seconds_ago", str(seconds_ago)),
-        ("max_points", "8"),
-    ]
-    params.extend(("bmc_mac", m) for m in cleaned)
-    path = "/api/sensors/graphdata?" + urllib.parse.urlencode(params)
     try:
-        rows = _authed("GET", path)
+        from . import prom
+
+        out = prom.latest_sensors(sensor_name, cleaned, seconds_ago=seconds_ago)
     except Exception:
+        out = None
+    if out is None:
         return dict(hit[1]) if hit else {}
-    out: dict[str, float] = {}
-    if isinstance(rows, list):
-        for item in rows:
-            if not isinstance(item, dict):
-                continue
-            mac = str(item.get("name") or "").strip().lower()
-            val = None
-            for pt in item.get("data") or []:
-                if not isinstance(pt, dict) or pt.get("data") is None:
-                    continue
-                try:
-                    val = float(pt["data"])
-                except (TypeError, ValueError):
-                    continue
-            if mac and val is not None:
-                out[mac] = val
     _sensor_cache[key] = (now, out)
     return dict(out)
+
+
+def fw_jobs(serial: str | None = None, name: str | None = None) -> list[dict[str, Any]]:
+    params: list[tuple[str, str]] = []
+    if serial:
+        params.append(("rack_serial_number", serial))
+    if name:
+        params.append(("rack_name", name))
+    path = "/api/fw/jobs"
+    if params:
+        path += "?" + urllib.parse.urlencode(params)
+    rows = _authed("GET", path, timeout=20.0)
+    return [r for r in rows if isinstance(r, dict)] if isinstance(rows, list) else []
+
+
+def fw_catalog() -> dict[str, Any]:
+    row = _authed("GET", "/api/fw/catalog", timeout=20.0)
+    return row if isinstance(row, dict) else {}
+
+
+def fw_set_active(version: str) -> Any:
+    return _authed("PUT", "/api/fw/catalog/active", data={"version": version}, timeout=20.0)
+
+
+def fw_set_file(version: str, component: str, filename: str | None) -> Any:
+    return _authed(
+        "PUT",
+        "/api/fw/catalog/file",
+        data={"version": version, "component": component, "filename": filename},
+        timeout=20.0,
+    )
+
+
+def fw_phases(serial: str, name: str) -> dict[str, Any]:
+    path = _rack_path(serial, name).replace("/api/racks/", "/api/fw/racks/", 1) + "/phases"
+    row = _authed("GET", path, timeout=25.0)
+    return row if isinstance(row, dict) else {}
+
+
+def fw_start(body: dict[str, Any]) -> Any:
+    return _authed("POST", "/api/fw/jobs", data=body, timeout=30.0)
+
+
+def fw_cancel(job_id: str) -> Any:
+    jid = urllib.parse.quote(str(job_id), safe="")
+    return _authed("POST", f"/api/fw/jobs/{jid}/cancel", data={}, timeout=20.0)

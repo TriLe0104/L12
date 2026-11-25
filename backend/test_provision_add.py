@@ -280,7 +280,7 @@ def test_argus_sync_keeps_operator_edits_and_manual_nodes():
                 "location_index": 3,
                 "serial_number": "OA265S015410",
                 "hostname": "n04",
-                "bmc_ip": "10.10.17.177",
+                "bmc_ip": "10.10.17.200",
                 "bmc_username": "ADMIN",
                 "bmc_password": "argus-pw",
                 "os_ip": "10.0.0.9",
@@ -297,7 +297,8 @@ def test_argus_sync_keeps_operator_edits_and_manual_nodes():
     db.refresh(manual)
     assert argus.bmc_user == "root"
     assert argus.bmc_password == "0penBmc"
-    assert argus.os_ip == "10.10.3.50"
+    assert argus.bmc_ip == "10.10.17.200"
+    assert argus.os_ip == "10.0.0.9"
     assert argus.os_username == "nvidia"
     assert argus.name == "my-n04"
     assert argus.hall_name == "my-rack"

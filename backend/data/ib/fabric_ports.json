@@ -1,0 +1,1786 @@
+{
+  "timestamp": "2026-05-14T18:06:36.633363",
+  "total_systems": 5,
+  "systems": [
+    "test101 HCA-1 (00ad7458)",
+    "Quantum-2 Mellanox Technologies (0053eb80)",
+    "Quantum-2 Mellanox Technologies (0053ebc0)",
+    "Quantum-2 Mellanox Technologies (0053ec00)",
+    "test100 HCA-1 (0088543c)"
+  ],
+  "ports": [
+    {
+      "local_system": "test101 HCA-1 (00ad7458)",
+      "local_port": "1",
+      "peer_system": "Quantum-2 Mellanox Technologies (0053eb80)",
+      "state": "Active",
+      "speed": "106.25 Gbps",
+      "is_switch": false,
+      "timestamp": "2026-05-14T18:06:36.631943"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053eb80)",
+      "local_port": "1",
+      "peer_system": "test101 HCA-1 (00ad7458)",
+      "state": "Active",
+      "speed": "106.25 Gbps",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.631965"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053eb80)",
+      "local_port": "2",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.631975"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053eb80)",
+      "local_port": "3",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.631984"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053eb80)",
+      "local_port": "4",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.631991"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053eb80)",
+      "local_port": "5",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.631997"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053eb80)",
+      "local_port": "6",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632003"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053eb80)",
+      "local_port": "7",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632010"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053eb80)",
+      "local_port": "8",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632016"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053eb80)",
+      "local_port": "9",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632022"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053eb80)",
+      "local_port": "10",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632028"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053eb80)",
+      "local_port": "11",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632035"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053eb80)",
+      "local_port": "12",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632041"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053eb80)",
+      "local_port": "13",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632047"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053eb80)",
+      "local_port": "14",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632053"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053eb80)",
+      "local_port": "15",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632059"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053eb80)",
+      "local_port": "16",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632065"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053eb80)",
+      "local_port": "17",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632072"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053eb80)",
+      "local_port": "18",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632078"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053eb80)",
+      "local_port": "19",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632087"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053eb80)",
+      "local_port": "20",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632093"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053eb80)",
+      "local_port": "21",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632099"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053eb80)",
+      "local_port": "22",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632105"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053eb80)",
+      "local_port": "23",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632111"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053eb80)",
+      "local_port": "24",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632125"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053eb80)",
+      "local_port": "25",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632131"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053eb80)",
+      "local_port": "26",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632142"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053eb80)",
+      "local_port": "27",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632148"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053eb80)",
+      "local_port": "28",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632154"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053eb80)",
+      "local_port": "29",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632160"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053eb80)",
+      "local_port": "30",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632166"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053eb80)",
+      "local_port": "31",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632172"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053eb80)",
+      "local_port": "32",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632178"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053eb80)",
+      "local_port": "33",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632184"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053eb80)",
+      "local_port": "34",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632190"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053eb80)",
+      "local_port": "35",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632196"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053eb80)",
+      "local_port": "36",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632202"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053eb80)",
+      "local_port": "37",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632208"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053eb80)",
+      "local_port": "38",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632217"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053eb80)",
+      "local_port": "39",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632223"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053eb80)",
+      "local_port": "40",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632230"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053eb80)",
+      "local_port": "41",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632236"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053eb80)",
+      "local_port": "42",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632242"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053eb80)",
+      "local_port": "43",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632248"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053eb80)",
+      "local_port": "44",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632254"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053eb80)",
+      "local_port": "45",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632265"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053eb80)",
+      "local_port": "46",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632358"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053eb80)",
+      "local_port": "47",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632365"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053eb80)",
+      "local_port": "48",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632371"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053eb80)",
+      "local_port": "49",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632377"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053eb80)",
+      "local_port": "50",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632383"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053eb80)",
+      "local_port": "51",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632393"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053eb80)",
+      "local_port": "52",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632399"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053eb80)",
+      "local_port": "53",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632405"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053eb80)",
+      "local_port": "54",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632411"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053eb80)",
+      "local_port": "55",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632417"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053eb80)",
+      "local_port": "56",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632423"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053eb80)",
+      "local_port": "57",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632430"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053eb80)",
+      "local_port": "58",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632438"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053eb80)",
+      "local_port": "59",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632444"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053eb80)",
+      "local_port": "60",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632450"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053eb80)",
+      "local_port": "61",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632456"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053eb80)",
+      "local_port": "62",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632462"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053eb80)",
+      "local_port": "63",
+      "peer_system": "Quantum-2 Mellanox Technologies (0053ebc0)",
+      "state": "Active",
+      "speed": "106.25 Gbps",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632470"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053eb80)",
+      "local_port": "64",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632477"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053eb80)",
+      "local_port": "65",
+      "peer_system": "",
+      "state": "Active",
+      "speed": "106.25 Gbps",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632484"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ebc0)",
+      "local_port": "1",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632492"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ebc0)",
+      "local_port": "2",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632499"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ebc0)",
+      "local_port": "3",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632507"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ebc0)",
+      "local_port": "4",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632513"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ebc0)",
+      "local_port": "5",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632519"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ebc0)",
+      "local_port": "6",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632525"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ebc0)",
+      "local_port": "7",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632531"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ebc0)",
+      "local_port": "8",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632537"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ebc0)",
+      "local_port": "9",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632543"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ebc0)",
+      "local_port": "10",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632549"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ebc0)",
+      "local_port": "11",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632555"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ebc0)",
+      "local_port": "12",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632564"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ebc0)",
+      "local_port": "13",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632570"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ebc0)",
+      "local_port": "14",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632576"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ebc0)",
+      "local_port": "15",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632582"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ebc0)",
+      "local_port": "16",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632588"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ebc0)",
+      "local_port": "17",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632594"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ebc0)",
+      "local_port": "18",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632600"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ebc0)",
+      "local_port": "19",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632607"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ebc0)",
+      "local_port": "20",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632613"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ebc0)",
+      "local_port": "21",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632618"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ebc0)",
+      "local_port": "22",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632624"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ebc0)",
+      "local_port": "23",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632631"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ebc0)",
+      "local_port": "24",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632636"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ebc0)",
+      "local_port": "25",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632642"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ebc0)",
+      "local_port": "26",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632648"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ebc0)",
+      "local_port": "27",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632654"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ebc0)",
+      "local_port": "28",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632660"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ebc0)",
+      "local_port": "29",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632666"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ebc0)",
+      "local_port": "30",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632673"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ebc0)",
+      "local_port": "31",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632679"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ebc0)",
+      "local_port": "32",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632687"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ebc0)",
+      "local_port": "33",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632693"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ebc0)",
+      "local_port": "34",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632699"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ebc0)",
+      "local_port": "35",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632705"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ebc0)",
+      "local_port": "36",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632713"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ebc0)",
+      "local_port": "37",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632719"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ebc0)",
+      "local_port": "38",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632725"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ebc0)",
+      "local_port": "39",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632731"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ebc0)",
+      "local_port": "40",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632737"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ebc0)",
+      "local_port": "41",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632746"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ebc0)",
+      "local_port": "42",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632752"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ebc0)",
+      "local_port": "43",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632758"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ebc0)",
+      "local_port": "44",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632764"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ebc0)",
+      "local_port": "45",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632770"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ebc0)",
+      "local_port": "46",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632779"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ebc0)",
+      "local_port": "47",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632785"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ebc0)",
+      "local_port": "48",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632791"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ebc0)",
+      "local_port": "49",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632797"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ebc0)",
+      "local_port": "50",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632803"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ebc0)",
+      "local_port": "51",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632811"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ebc0)",
+      "local_port": "52",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632817"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ebc0)",
+      "local_port": "53",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632823"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ebc0)",
+      "local_port": "54",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632829"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ebc0)",
+      "local_port": "55",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632836"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ebc0)",
+      "local_port": "56",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632842"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ebc0)",
+      "local_port": "57",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632848"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ebc0)",
+      "local_port": "58",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632854"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ebc0)",
+      "local_port": "59",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632860"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ebc0)",
+      "local_port": "60",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632866"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ebc0)",
+      "local_port": "61",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632871"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ebc0)",
+      "local_port": "62",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632877"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ebc0)",
+      "local_port": "63",
+      "peer_system": "Quantum-2 Mellanox Technologies (0053ec00)",
+      "state": "Active",
+      "speed": "106.25 Gbps",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632884"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ebc0)",
+      "local_port": "64",
+      "peer_system": "Quantum-2 Mellanox Technologies (0053eb80)",
+      "state": "Active",
+      "speed": "106.25 Gbps",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632892"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ebc0)",
+      "local_port": "65",
+      "peer_system": "",
+      "state": "Active",
+      "speed": "106.25 Gbps",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632898"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ec00)",
+      "local_port": "1",
+      "peer_system": "test100 HCA-1 (0088543c)",
+      "state": "Active",
+      "speed": "106.25 Gbps",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632905"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ec00)",
+      "local_port": "2",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632912"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ec00)",
+      "local_port": "3",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632918"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ec00)",
+      "local_port": "4",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632924"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ec00)",
+      "local_port": "5",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632930"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ec00)",
+      "local_port": "6",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632939"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ec00)",
+      "local_port": "7",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632945"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ec00)",
+      "local_port": "8",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632951"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ec00)",
+      "local_port": "9",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632957"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ec00)",
+      "local_port": "10",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632963"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ec00)",
+      "local_port": "11",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632969"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ec00)",
+      "local_port": "12",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632975"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ec00)",
+      "local_port": "13",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632981"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ec00)",
+      "local_port": "14",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632987"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ec00)",
+      "local_port": "15",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632993"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ec00)",
+      "local_port": "16",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.632999"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ec00)",
+      "local_port": "17",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.633005"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ec00)",
+      "local_port": "18",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.633014"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ec00)",
+      "local_port": "19",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.633020"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ec00)",
+      "local_port": "20",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.633026"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ec00)",
+      "local_port": "21",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.633038"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ec00)",
+      "local_port": "22",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.633044"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ec00)",
+      "local_port": "23",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.633050"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ec00)",
+      "local_port": "24",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.633056"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ec00)",
+      "local_port": "25",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.633065"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ec00)",
+      "local_port": "26",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.633071"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ec00)",
+      "local_port": "27",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.633077"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ec00)",
+      "local_port": "28",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.633083"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ec00)",
+      "local_port": "29",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.633089"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ec00)",
+      "local_port": "30",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.633095"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ec00)",
+      "local_port": "31",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.633101"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ec00)",
+      "local_port": "32",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.633107"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ec00)",
+      "local_port": "33",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.633113"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ec00)",
+      "local_port": "34",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.633128"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ec00)",
+      "local_port": "35",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.633134"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ec00)",
+      "local_port": "36",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.633140"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ec00)",
+      "local_port": "37",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.633146"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ec00)",
+      "local_port": "38",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.633152"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ec00)",
+      "local_port": "39",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.633158"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ec00)",
+      "local_port": "40",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.633164"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ec00)",
+      "local_port": "41",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.633170"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ec00)",
+      "local_port": "42",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.633176"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ec00)",
+      "local_port": "43",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.633183"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ec00)",
+      "local_port": "44",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.633189"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ec00)",
+      "local_port": "45",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.633197"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ec00)",
+      "local_port": "46",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.633203"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ec00)",
+      "local_port": "47",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.633209"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ec00)",
+      "local_port": "48",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.633215"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ec00)",
+      "local_port": "49",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.633221"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ec00)",
+      "local_port": "50",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.633227"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ec00)",
+      "local_port": "51",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.633233"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ec00)",
+      "local_port": "52",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.633239"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ec00)",
+      "local_port": "53",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.633245"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ec00)",
+      "local_port": "54",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.633251"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ec00)",
+      "local_port": "55",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.633257"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ec00)",
+      "local_port": "56",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.633263"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ec00)",
+      "local_port": "57",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.633269"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ec00)",
+      "local_port": "58",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.633275"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ec00)",
+      "local_port": "59",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.633281"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ec00)",
+      "local_port": "60",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.633287"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ec00)",
+      "local_port": "61",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.633293"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ec00)",
+      "local_port": "62",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.633299"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ec00)",
+      "local_port": "63",
+      "peer_system": "Quantum-2 Mellanox Technologies (0053ebc0)",
+      "state": "Active",
+      "speed": "106.25 Gbps",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.633308"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ec00)",
+      "local_port": "64",
+      "peer_system": "",
+      "state": "Down",
+      "speed": "N/A",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.633317"
+    },
+    {
+      "local_system": "Quantum-2 Mellanox Technologies (0053ec00)",
+      "local_port": "65",
+      "peer_system": "",
+      "state": "Active",
+      "speed": "106.25 Gbps",
+      "is_switch": true,
+      "timestamp": "2026-05-14T18:06:36.633323"
+    },
+    {
+      "local_system": "test100 HCA-1 (0088543c)",
+      "local_port": "1",
+      "peer_system": "Quantum-2 Mellanox Technologies (0053ec00)",
+      "state": "Active",
+      "speed": "106.25 Gbps",
+      "is_switch": false,
+      "timestamp": "2026-05-14T18:06:36.633332"
+    }
+  ]
+}

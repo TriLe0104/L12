@@ -73,6 +73,10 @@ def test_password_and_hop_misses() -> None:
 
 def test_hop_script_reads_the_sensor_when_the_metric_is_empty() -> None:
     src = pxe_hop._HOP_GPU_POWER
+    assert "HGX_PlatformEnvironmentMetrics_0" in src
+    assert "MetricValueStale" in src
+    assert "_limit_cache" in src
+    assert "fresh_limits and prev.get(\"setpoint_w\")" in src
     assert "DataSourceUri" in src
     assert 'row["ms"]' in src
     assert "time.time()" in src
@@ -83,6 +87,31 @@ def test_hop_script_reads_the_sensor_when_the_metric_is_empty() -> None:
     assert "keep-alive" in src
     assert "persist" in src
     compile(src, "l12-gpu-power.py", "exec")
+
+
+def test_platform_report_keeps_only_fresh_gpu_power() -> None:
+    body = {
+        "MetricValues": [
+            {"MetricProperty": "/redfish/v1/Chassis/HGX_GPU_0/Sensors/HGX_GPU_0_DRAM_0_Power_0", "MetricValue": "33.0"},
+            {"MetricProperty": "/redfish/v1/Chassis/HGX_GPU_0/Sensors/HGX_GPU_0_Energy_0", "MetricValue": "100.0"},
+            {"MetricProperty": "/redfish/v1/Chassis/HGX_Chassis_0/Sensors/HGX_Chassis_0_TotalGPU_Power_0", "MetricValue": "700"},
+            {
+                "MetricProperty": "/redfish/v1/Chassis/HGX_GPU_2/Sensors/HGX_GPU_2_Power_0",
+                "MetricValue": "180.1",
+                "Oem": {"Nvidia": {"MetricValueStale": True}},
+            },
+            {"MetricProperty": "/redfish/v1/Chassis/HGX_GPU_1/Sensors/HGX_GPU_1_Power_0", "MetricValue": "184.4"},
+            {"MetricProperty": "/redfish/v1/Chassis/HGX_GPU_0/Sensors/HGX_GPU_0_Power_0", "MetricValue": "184.36"},
+            {"MetricProperty": "/redfish/v1/Chassis/HGX_GPU_3/Sensors/HGX_GPU_3_Power_0", "MetricValue": "nope"},
+        ]
+    }
+    rows = pxe_hop.parse_gpu_power_report(body, 195.0)
+    assert [row["id"] for row in rows] == ["GPU_0", "GPU_1"]
+    assert rows[0]["watts"] == 184.36
+    assert rows[0]["raw_index"] == 0
+    assert rows[0]["ms"] == 195.0
+    assert rows[0]["path"].endswith("/Processors/GPU_0/EnvironmentMetrics")
+    assert rows[1]["watts"] == 184.4
 
 
 def test_live_ranking_orders_highest_watts_first() -> None:

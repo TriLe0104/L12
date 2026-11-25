@@ -554,7 +554,8 @@ export const api = {
       { method: "POST" },
     ),
   provisionSync: () => request<import("./cluster").ProvisionSnapshot>("/api/provision/sync", { method: "POST" }),
-  fabric: () => request<import("./cluster").FabricTopology>("/api/fabric"),
+  fabric: (scan = false) =>
+    request<import("./cluster").FabricTopology>(scan ? "/api/fabric?scan=1" : "/api/fabric"),
   fabricPorts: (params: Record<string, string | undefined> = {}) => {
     const qs = new URLSearchParams(
       Object.entries(params).filter(([, v]) => v) as [string, string][],
@@ -569,6 +570,48 @@ export const api = {
     ),
   campus: () => request<Campus>("/api/cluster/campus"),
   clusterPower: () => request<import("./cluster").PowerLimiter>("/api/cluster/power"),
+  knowledge: () =>
+    request<{
+      docs: { id: string; title: string; summary: string; filename: string }[];
+      source?: string;
+      gitlab?: string;
+      note?: string;
+    }>("/api/knowledge"),
+  knowledgeDoc: (id: string) =>
+    request<{ id: string; title: string; filename: string; text: string; summary?: string }>(
+      `/api/knowledge/${encodeURIComponent(id)}`,
+    ),
+  firmwareOverview: () => request<import("./firmware").FwOverview>("/api/firmware"),
+  firmwareSetActive: (version: string) =>
+    request<import("./firmware").FwCatalog>("/api/firmware/catalog/active", {
+      method: "PUT",
+      body: JSON.stringify({ version }),
+    }),
+  firmwareSetFile: (version: string, component: string, filename: string) =>
+    request<import("./firmware").FwCatalog>("/api/firmware/catalog/file", {
+      method: "PUT",
+      body: JSON.stringify({ version, component, filename }),
+    }),
+  firmwareRack: (serial: string, name: string) =>
+    request<import("./firmware").FwRackDetail>(
+      `/api/firmware/racks/${encodeURIComponent(serial)}/${encodeURIComponent(name)}`,
+    ),
+  firmwareStart: (body: {
+    rack_serial_number: string;
+    rack_name: string;
+    phases: string[];
+    bmc_ips?: string[];
+    os_ips?: string[];
+    switch_os_ips?: string[];
+  }) =>
+    request<import("./firmware").FwJob>("/api/firmware/jobs", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  firmwareCancel: (jobId: string) =>
+    request<{ ok?: boolean; job_id: string }>(`/api/firmware/jobs/${encodeURIComponent(jobId)}/cancel`, {
+      method: "POST",
+    }),
   maxlps: (params: { top?: number; rack_id?: string | null; gpu_id?: string | null } = {}) => {
     const qs = new URLSearchParams();
     if (params.top != null) qs.set("top", String(params.top));

@@ -466,6 +466,7 @@ export interface FabricPort {
   cable_pn: string;
   role: string;
   hall_name?: string | null;
+  master?: boolean;
 }
 
 export type HealthLevel = "ok" | "warning" | "critical" | "unknown";
@@ -746,6 +747,8 @@ export interface FabricSummary {
   total_ports: number;
   active_ports: number;
   speed: string;
+  source?: string;
+  scanned_at?: string;
 }
 
 export interface FabricTopology {
@@ -776,6 +779,7 @@ export interface LiveTraffic {
   links: LiveLink[];
   all_links?: LiveLink[];
   summary?: FabricSummary;
+  measured?: boolean;
 }
 
 export function formatGbps(v: number): string {

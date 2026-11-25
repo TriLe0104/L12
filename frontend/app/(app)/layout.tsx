@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { Suspense, useEffect } from "react";
 
 import { Avatar } from "@/components/Avatar";
 import { BrandMark } from "@/components/Brand";
 import { P5Messenger } from "@/components/P5Messenger";
 import { canAdministerPeople, useAuth } from "@/lib/auth";
+import { ensureStageBg } from "@/lib/stageBg";
 import { bounceKvmIframe } from "@/lib/kvmFrame";
 import { useUiTheme } from "@/lib/ui-theme";
 import type { User } from "@/lib/types";
@@ -52,6 +53,12 @@ const IconUser = () => (
     <path d="M5 19c1.2-3.4 3.6-5 7-5s5.8 1.6 7 5" fill="none" stroke="currentColor" strokeWidth="1.7" />
   </svg>
 );
+const IconBook = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M6 4.5h9.5A2.5 2.5 0 0 1 18 7v12.5H8.2A2.2 2.2 0 0 0 6 21.7z" fill="none" stroke="currentColor" strokeWidth="1.6" />
+    <path d="M6 4.5v17.2" fill="none" stroke="currentColor" strokeWidth="1.6" />
+  </svg>
+);
 const IconGear = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true">
     <circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" strokeWidth="1.7" />
@@ -70,11 +77,12 @@ const navFor = (user: User | null) => [
   { href: "/network", label: "Network", icon: <IconNet /> },
   { href: "/provision", label: "Provision", icon: <IconProv /> },
   { href: "/testing", label: "Testing", icon: <IconTest /> },
+  { href: "/knowledge", label: "Knowledge", icon: <IconBook /> },
   { href: "/settings", label: "Settings", icon: <IconGear /> },
   { href: "/users", label: canAdministerPeople(user) ? "Users" : "Profile", icon: <IconUser /> },
 ];
 
-const SCC_NAV = new Set(["/cluster", "/maxlps", "/provision", "/settings", "/users"]);
+const SCC_NAV = new Set(["/cluster", "/maxlps", "/provision", "/knowledge", "/settings", "/users"]);
 
 function isSccTheme(theme: string) {
   if (theme === "scc") return true;
@@ -89,6 +97,10 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const items = navFor(user);
   const kvmFrame = bounceKvmIframe();
+
+  useEffect(() => {
+    ensureStageBg();
+  }, []);
 
   useEffect(() => {
     if (bounceKvmIframe()) return;
@@ -146,7 +158,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       </aside>
 
       <main className="main">{children}</main>
-      <P5Messenger />
+      <Suspense fallback={null}>
+        <P5Messenger />
+      </Suspense>
     </div>
   );
 }

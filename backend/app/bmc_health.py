@@ -1277,8 +1277,86 @@ def _note_telemetry(summary: dict[str, Any] | None) -> None:
     _write_sample(now, temp_v, psu_v, node_rows)
 
 
+_MAC_CACHE: tuple[float, dict[str, str]] = (0.0, {})
+
+
+def _bmc_macs() -> dict[str, str]:
+    """BMC IP to MAC. Cached so a health sample does not query on every call."""
+    global _MAC_CACHE
+    now = time.time()
+    if now - _MAC_CACHE[0] < 60:
+        return _MAC_CACHE[1]
+    found: dict[str, str] = {}
+    try:
+        from sqlalchemy import select
+
+        from .db import SessionLocal
+        from .models import MaxLpsNode
+
+        with SessionLocal() as db:
+            for ip, mac in db.execute(select(MaxLpsNode.bmc_ip, MaxLpsNode.bmc_mac)).all():
+                if ip and mac:
+                    found[str(ip).strip()] = str(mac).strip().lower()
+    except Exception:
+        return _MAC_CACHE[1]
+    _MAC_CACHE = (now, found)
+    return found
+
+
+def _named_sensor_rows() -> list[dict[str, Any]]:
+    """Thermal, PSU, and fan readings already on the health snapshot."""
+    macs = _bmc_macs()
+    with _LOCK:
+        nodes = [dict(node) for node in (_SNAP.get("nodes") or []) if isinstance(node, dict)]
+    rows: list[dict[str, Any]] = []
+    for node in nodes:
+        if node.get("error"):
+            continue
+        ip = str(node.get("bmc_ip") or "").strip()
+        if not ip:
+            continue
+        index = node.get("node_index")
+        base = {
+            "bmc": ip,
+            "mac": macs.get(ip),
+            "rack": str(node.get("rack_id") or "").strip() or None,
+            "node": str(index) if isinstance(index, int) else None,
+        }
+        for temp in (node.get("thermal") or {}).get("temps") or []:
+            if not isinstance(temp, dict):
+                continue
+            name = str(temp.get("name") or "").strip()
+            if not name or not isinstance(temp.get("celsius"), (int, float)):
+                continue
+            rows.append({**base, "sensor": name, "unit": "celsius", "value": float(temp["celsius"])})
+        for psu in (node.get("power") or {}).get("psus") or []:
+            if not isinstance(psu, dict):
+                continue
+            name = str(psu.get("id") or "").strip()
+            if not name or not isinstance(psu.get("watts"), (int, float)):
+                continue
+            rows.append({**base, "sensor": name, "unit": "watts", "value": float(psu["watts"])})
+        for fan in (node.get("fans") or {}).get("items") or []:
+            if not isinstance(fan, dict):
+                continue
+            name = str(fan.get("name") or "").strip()
+            if not name or not isinstance(fan.get("rpm"), (int, float)):
+                continue
+            rows.append({**base, "sensor": name, "unit": "rpm", "value": float(fan["rpm"])})
+    return rows
+
+
 def _write_sample(now: float, temp: float | None, psu: float | None, nodes: list | None = None) -> None:
     global _last_prune
+    try:
+        from . import prom
+
+        prom.observe_health(temp, psu, nodes)
+        rows = _named_sensor_rows()
+        if rows:
+            prom.observe_sensors("node", rows, replace=True)
+    except Exception:
+        pass
     try:
         from sqlalchemy import delete
 
@@ -1365,6 +1443,24 @@ def _live_reading() -> tuple[float | None, float | None, float]:
 
 
 def telemetry_series(start: float, end: float, points: int = 180) -> list[dict[str, Any]]:
+    try:
+        from . import prom
+
+        series = prom.cluster_health_series(start, end, points)
+    except Exception:
+        series = None
+    if series:
+        temp, psu, snap_t = _live_reading()
+        if snap_t >= start and snap_t <= end + 2 and (temp is not None or psu is not None):
+            if snap_t > series[-1]["t"] + 0.2:
+                series.append(
+                    {
+                        "t": snap_t,
+                        "temp_c": round(temp, 2) if temp is not None else None,
+                        "psu_w": round(psu, 1) if psu is not None else None,
+                    }
+                )
+        return series
     _ensure_hist()
     with _HIST_LOCK:
         rows = [row for row in _HIST if start <= row[0] <= end]
@@ -1453,6 +1549,14 @@ def bucket_node_telemetry(
 
 def node_telemetry(start: float, end: float, points: int = 180) -> list[dict[str, Any]]:
     """Per-node temperature and PSU history for the overview detail graphs."""
+    try:
+        from . import prom
+
+        series = prom.node_health_series(start, end, points)
+    except Exception:
+        series = None
+    if series:
+        return series
     _ensure_hist()
     with _HIST_LOCK:
         rows = [row for row in _NODE_HIST if start <= row[0] <= end]

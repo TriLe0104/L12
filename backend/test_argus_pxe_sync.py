@@ -388,3 +388,79 @@ def test_controller_sources_include_every_saved_pxe_once():
         "172.25.231.244": "http://172.25.231.244:8000",
         "10.2.2.2": "http://10.2.2.2:8000",
     }
+
+
+def test_changed_argus_addresses_replace_stored_ips():
+    db = _session()
+    detail = _rack(
+        "SR1",
+        "GB300-POC3",
+        [
+            {
+                "location_index": 0,
+                "hostname": "n1",
+                "bmc_mac": "aa:bb:cc:00:00:01",
+                "bmc_ip": "10.1.1.1",
+                "bmc_password": "secret",
+                "os_ip": "10.2.2.2",
+                "os_username": "nvidia",
+                "serial_number": "SN-A",
+            }
+        ],
+    )
+    detail["switches"] = [
+        {
+            "location_index": 0,
+            "type": "switch",
+            "bmc_mac": "bb:bb:cc:00:00:01",
+            "bmc_ip": "10.3.3.3",
+            "os_ip": "10.4.4.4",
+            "serial_number": "SW-1",
+        }
+    ]
+    detail["powershelves"] = [
+        {
+            "location_index": 0,
+            "type": "powershelf",
+            "serial_number": "PS-1",
+            "bmc_mac": "cc:bb:cc:00:00:01",
+            "bmc_ip": "10.5.5.5",
+            "bmc_username": "root",
+            "bmc_password": "shelf-secret",
+        }
+    ]
+    sources = [ControllerSource(base="http://10.40.141.1:8000", pxe_host="10.40.141.1")]
+
+    def run(payload):
+        with patch("app.pxe_servers.controller_sources", return_value=sources), patch(
+            "app.cluster_controller.list_racks", return_value=[payload]
+        ), patch("app.cluster_controller.get_rack", return_value=payload):
+            sync_live_infra(db, force=True)
+
+    run(detail)
+    detail["nodes"][0]["bmc_ip"] = "10.1.1.9"
+    detail["nodes"][0]["os_ip"] = "10.2.2.9"
+    detail["nodes"][0]["bmc_password"] = "argus-new"
+    detail["switches"][0]["bmc_ip"] = "10.3.3.9"
+    detail["switches"][0]["os_ip"] = "10.4.4.9"
+    detail["powershelves"][0]["bmc_ip"] = "10.5.5.9"
+    run(detail)
+    node = db.scalar(select(InventoryNode).where(InventoryNode.bmc_mac == "aa:bb:cc:00:00:01"))
+    assert node is not None
+    assert node.bmc_ip == "10.1.1.9"
+    assert node.os_ip == "10.2.2.9"
+    assert node.bmc_password == "secret"
+    assert node.os_username == "nvidia"
+    switch = db.scalar(select(InventoryNode).where(InventoryNode.kind == "leaf"))
+    assert switch is not None
+    assert switch.bmc_ip == "10.3.3.9"
+    assert switch.os_ip == "10.4.4.9"
+    shelf = db.scalar(select(InventoryNode).where(InventoryNode.kind == "power"))
+    assert shelf is not None
+    assert shelf.bmc_ip == "10.5.5.9"
+    assert shelf.os_ip == "10.5.5.9"
+    assert shelf.os_password == "shelf-secret"
+    slot = db.scalar(select(MaxLpsNode).where(MaxLpsNode.bmc_mac == "aa:bb:cc:00:00:01"))
+    assert slot is not None
+    assert slot.bmc_ip == "10.1.1.9"
+    assert slot.os_ip == "10.2.2.9"

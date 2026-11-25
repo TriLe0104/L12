@@ -196,6 +196,7 @@ export default function TestingPage() {
   const [captureNode, setCaptureNode] = useState("");
   const [reportBusy, setReportBusy] = useState(false);
   const [jobs, setJobs] = useState<TestJob[]>([]);
+  const [argusRuns, setArgusRuns] = useState<unknown[]>([]);
   const [openJob, setOpenJob] = useState<string | null>(null);
   const [liveNode, setLiveNode] = useState<string | null>(null);
 
@@ -343,6 +344,12 @@ export default function TestingPage() {
         .agentJobs()
         .then((out) => {
           if (!stop) setJobs(out.jobs || []);
+        })
+        .catch(() => undefined);
+      api
+        .testRuns()
+        .then((out) => {
+          if (!stop) setArgusRuns(out.active_runs || []);
         })
         .catch(() => undefined);
     };
@@ -728,34 +735,127 @@ export default function TestingPage() {
 
       {error && <p className="cluster-error">{error}</p>}
 
-      <section className="test-jobs" data-mona="jobs">
+      {pane !== "reports" ? <section className="test-jobs" data-mona="jobs">
         <header>
-          <b>Jobs</b>
-          <span>{jobs.filter((job) => job.status === "running").length} running</span>
+          <div>
+            <div className="test-jobs-kicker">Argus tests</div>
+            <b>Jobs</b>
+          </div>
+          <span>
+            {jobs.filter((job) => job.status === "running").length + argusRuns.length} running
+            {reports.length ? ` · ${reports.length} results` : ""}
+          </span>
         </header>
-        {jobs.length === 0 ? (
-          <p className="widget-empty">No test jobs yet</p>
-        ) : (
-          <ul>
-            {jobs.map((job) => (
-              <li key={job.id}>
-                <button type="button" onClick={() => setOpenJob((cur) => (cur === job.id ? null : job.id))}>
-                  <b>{job.minion || job.name}</b>
-                  <span>
-                    {job.mission || job.kind}
-                    {job.rack ? ` · ${job.rack}` : ""}
-                  </span>
-                  <em data-tone={checkTone(job.status === "running" ? "RUNNING" : job.status)}>{job.status}</em>
-                  {job.doing ? <small>{job.doing}</small> : null}
-                </button>
-                {openJob === job.id ? (
-                  <pre>{(job.log || []).join("\n") || job.error || "No log yet."}</pre>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+        {jobs.length === 0 && argusRuns.length === 0 && reports.length === 0 ? (
+          <p className="widget-empty">{reportsReady ? "No test logs yet" : "Loading logs…"}</p>
+        ) : null}
+        {jobs.length || argusRuns.length ? (
+          <div className="testing-table-wrap test-rep-table">
+            <table className="testing-table">
+              <thead>
+                <tr>
+                  <th>Job</th>
+                  <th>Rack</th>
+                  <th>Status</th>
+                  <th>When</th>
+                </tr>
+              </thead>
+              <tbody>
+                {argusRuns.map((run, i) => {
+                  const rec = run && typeof run === "object" ? (run as Record<string, unknown>) : {};
+                  const id = `argus-${String(rec.id || rec.run_id || rec.serial_number || i)}`;
+                  const title = String(rec.test || rec.name || rec.rack_name || rec.serial_number || "Test");
+                  const status = String(rec.status || rec.state || "running");
+                  const rack = String(rec.rack_name || rec.serial_number || "—");
+                  const when = String(rec.started_at || rec.created_at || "live");
+                  const log = Array.isArray(rec.log)
+                    ? rec.log.map(String).join("\n")
+                    : typeof rec.log === "string"
+                      ? rec.log
+                      : typeof rec.output === "string"
+                        ? rec.output
+                        : typeof rec.result === "string"
+                          ? rec.result
+                          : ["status", "state", "message", "detail", "error"]
+                              .map((key) => (rec[key] ? `${key}: ${rec[key]}` : ""))
+                              .filter(Boolean)
+                              .join("\n");
+                  const open = openJob === id;
+                  return (
+                    <Fragment key={id}>
+                      <tr data-status={status.toLowerCase()} className="test-rep-row" onClick={() => setOpenJob(open ? null : id)}>
+                        <td><b>{title}</b></td>
+                        <td>{rack}</td>
+                        <td className="status-cell">{status}</td>
+                        <td>{when}</td>
+                      </tr>
+                      {open ? (
+                        <tr className="test-log-detail">
+                          <td colSpan={4}>
+                            <pre>{log || (rec.error != null ? String(rec.error) : "") || "No log yet."}</pre>
+                          </td>
+                        </tr>
+                      ) : null}
+                    </Fragment>
+                  );
+                })}
+                {jobs.map((job) => {
+                  const open = openJob === job.id;
+                  return (
+                    <Fragment key={job.id}>
+                      <tr data-status={job.status} className="test-rep-row" onClick={() => setOpenJob(open ? null : job.id)}>
+                        <td><b>{job.minion || job.name}</b></td>
+                        <td>{job.rack || "—"}</td>
+                        <td className="status-cell">{job.status}</td>
+                        <td>{job.doing || job.kind}</td>
+                      </tr>
+                      {open ? (
+                        <tr className="test-log-detail">
+                          <td colSpan={4}>
+                            <pre>{(job.log || []).join("\n") || job.error || "No log yet."}</pre>
+                          </td>
+                        </tr>
+                      ) : null}
+                    </Fragment>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        ) : null}
+        {reports.length > 0 ? (
+          <div className="testing-table-wrap test-rep-table">
+            <table className="testing-table">
+              <thead>
+                <tr>
+                  <th>File</th>
+                  <th>Rack</th>
+                  <th>Type</th>
+                  <th>Created</th>
+                  <th>Test runs</th>
+                </tr>
+              </thead>
+              <tbody>
+                {reports.map((report, i) => (
+                  <tr
+                    key={`${report.path || report.serial_number}-${i}`}
+                    className="test-rep-row"
+                    onClick={() => {
+                      if (report.path) void openReport(report);
+                    }}
+                  >
+                    <td><b>{reportName(report)}</b></td>
+                    <td>{report.serial_number || "—"}</td>
+                    <td>{(reportKind(report) || "file").toUpperCase()}</td>
+                    <td>{report.date_created ? ago(report.date_created) : "—"}</td>
+                    <td>{report.test_runs?.length ? report.test_runs.join(", ") : "—"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : null}
+      </section> : null}
 
       {pane === "tests" ? (
         <>

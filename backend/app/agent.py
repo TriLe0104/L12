@@ -146,6 +146,7 @@ You can OPEN a live SSH console popup with open_console. os_exec, bmc_get, bmc_r
 You can edit a test script for ONE run with save_test_script. That copy sticks to that instance. Do not rewrite the catalog.
 
 When troubleshooting, check SOPs with list_sops / read_sop and give concrete suggestions from those docs plus live data.
+Argus team knowledge is on /knowledge. Before you explain onboarding, firmware, tests, sensors, monitoring, or the BMC console, call read_knowledge for the matching document. Do not invent a phase, a path, or a step. Firmware phases run in this order: bmc, switch, compute, bios, nic_mode, nic. switch is NVSwitch trays. The other phases are compute trays. One job cannot mix those groups. list_firmware_jobs and get_firmware_phases are the live Argus data. start_firmware_job only when the operator asked to flash. open_page knowledge when they want the docs. open_page floor when they want the 3D node or a firmware job.
 
 When there is a clear next move, call offer_choices with 2-4 tap targets. Each choice is a real tool you would run if they tap it. Labels are short actions: "Restart BMC on GB300-Temp", "Run DCGM on the live node", "Pull dmesg from root OS". Skip offer_choices on a simple greeting or yes/no. Include hint when useful.
 On a greeting, one short line. Do not call tools. Live cluster numbers are already in this prompt.
@@ -423,6 +424,57 @@ TOOLS: list[dict[str, Any]] = [
         "parameters": {
             "type": "object",
             "properties": {"id": {"type": "string"}, "title": {"type": "string"}},
+        },
+    },
+    {
+        "type": "function",
+        "name": "list_knowledge",
+        "description": "List Argus team knowledge documents (architecture, onboarding, firmware, testing, monitoring, BMC console).",
+        "parameters": {"type": "object", "properties": {}, "additionalProperties": False},
+    },
+    {
+        "type": "function",
+        "name": "read_knowledge",
+        "description": "Read one Argus team knowledge document by id or title before explaining that procedure. id examples: firmware-update, rack-onboarding, 00-index.",
+        "parameters": {
+            "type": "object",
+            "properties": {"id": {"type": "string"}, "title": {"type": "string"}},
+        },
+    },
+    {
+        "type": "function",
+        "name": "list_firmware_jobs",
+        "description": "Live Argus firmware jobs, the active package version, and rack names. Call this when they ask what is flashing or to see firmware jobs.",
+        "parameters": {"type": "object", "properties": {}, "additionalProperties": False},
+    },
+    {
+        "type": "function",
+        "name": "get_firmware_phases",
+        "description": "Phases a rack can flash and the compute trays and NVSwitch trays on it. serial and name are the Argus rack serial and name.",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "serial": {"type": "string"},
+                "name": {"type": "string"},
+            },
+            "required": ["serial", "name"],
+        },
+    },
+    {
+        "type": "function",
+        "name": "start_firmware_job",
+        "description": "Start an Argus firmware job. phases are bmc, switch, compute, bios, nic_mode, nic. Do not mix switch with the other phases. Pass bmc_ips and os_ips to flash one compute tray, or switch_os_ips for one NVSwitch tray. Empty address lists flash the whole group.",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "rack_serial_number": {"type": "string"},
+                "rack_name": {"type": "string"},
+                "phases": {"type": "array", "items": {"type": "string"}},
+                "bmc_ips": {"type": "array", "items": {"type": "string"}},
+                "os_ips": {"type": "array", "items": {"type": "string"}},
+                "switch_os_ips": {"type": "array", "items": {"type": "string"}},
+            },
+            "required": ["rack_serial_number", "rack_name", "phases"],
         },
     },
     {
@@ -1798,7 +1850,7 @@ DYNAMIC_POWER_ATTRS: list[dict[str, Any]] = [
     {
         "name": "Processes",
         "aliases": ["process", "processes", "nvidia smi", "workload"],
-        "says": "The GPU inspector lists nvidia-smi compute apps for that GPU, sorted by GPU memory. More than four rows scroll. An empty read is idle. A failed read says the OS did not answer.",
+        "says": "The GPU inspector lists nvidia-smi compute apps for the whole node, so g1 through g4 show the same jobs. Sorted by GPU memory. More than four rows scroll. An empty read is idle. A failed read says the OS did not answer.",
     },
 ]
 
@@ -2695,12 +2747,18 @@ _ALLOWED_PATHS = {
     "/calendar",
     "/tasks",
     "/task-calendar",
+    "/knowledge",
 }
 _PAGE_ALIASES: dict[str, tuple[str, str | None]] = {
     "cluster": ("/cluster", None),
     "overview": ("/cluster", "Overview"),
     "racks": ("/cluster", "Racks"),
     "floor": ("/cluster", "Floor"),
+    "firmware": ("/cluster", "Floor"),
+    "fw": ("/cluster", "Floor"),
+    "knowledge": ("/knowledge", None),
+    "info": ("/knowledge", None),
+    "docs": ("/knowledge", None),
     "maxlps": ("/maxlps", None),
     "dynamic power": ("/maxlps", None),
     "power": ("/maxlps", None),
@@ -2898,6 +2956,11 @@ _HIGHLIGHT_PAGES = {
     "users": "/users",
     "cluster-name": "/cluster",
     "register": "/cluster?tab=racks",
+    "knowledge": "/knowledge",
+    "info": "/knowledge",
+    "docs": "/knowledge",
+    "firmware": "/cluster?tab=floor",
+    "fw": "/cluster?tab=floor",
 }
 
 
@@ -3203,6 +3266,95 @@ def tool_offer_choices(choices: list[Any] | None = None, **_kw: Any) -> dict[str
     return {"ok": True, "choices": out}
 
 
+def tool_list_knowledge(**_kw: Any) -> dict[str, Any]:
+    from . import knowledge
+
+    docs = knowledge.list_docs()
+    return {"ok": True, "docs": docs, "count": len(docs)}
+
+
+def tool_read_knowledge(id: str | None = None, title: str | None = None, **_kw: Any) -> dict[str, Any]:
+    from . import knowledge
+
+    doc = knowledge.read_doc(id, title)
+    if doc is None:
+        return {"ok": False, "error": "Knowledge doc not found", **tool_list_knowledge()}
+    return {"ok": True, **doc}
+
+
+def tool_list_firmware_jobs(**_kw: Any) -> dict[str, Any]:
+    from . import firmware
+
+    data = firmware.overview()
+    jobs = data.get("jobs") or []
+    brief = []
+    for job in jobs[:12]:
+        phases = ", ".join(
+            f"{p.get('name')} {p.get('status')}" for p in (job.get("phases") or []) if isinstance(p, dict)
+        )
+        brief.append(
+            {
+                "job_id": job.get("job_id"),
+                "rack": f"{job.get('rack_serial_number')}/{job.get('rack_name')}",
+                "status": job.get("status"),
+                "phases": phases,
+                "created_at": job.get("created_at"),
+                "error": job.get("error"),
+            }
+        )
+    return {
+        "ok": not data.get("error"),
+        "error": data.get("error"),
+        "active_version": (data.get("catalog") or {}).get("active_version") if isinstance(data.get("catalog"), dict) else None,
+        "racks": data.get("racks") or [],
+        "jobs": brief,
+        "count": len(jobs),
+    }
+
+
+def tool_get_firmware_phases(serial: str, name: str, **_kw: Any) -> dict[str, Any]:
+    from . import firmware
+
+    try:
+        detail = firmware.rack_detail(serial, name)
+    except Exception as exc:
+        return {"ok": False, "error": str(exc)[:240]}
+    return {"ok": True, **detail}
+
+
+def tool_start_firmware_job(
+    rack_serial_number: str,
+    rack_name: str,
+    phases: list[Any] | None = None,
+    bmc_ips: list[Any] | None = None,
+    os_ips: list[Any] | None = None,
+    switch_os_ips: list[Any] | None = None,
+    **_kw: Any,
+) -> dict[str, Any]:
+    from . import firmware
+
+    try:
+        job = firmware.start_job(
+            {
+                "rack_serial_number": rack_serial_number,
+                "rack_name": rack_name,
+                "phases": phases or [],
+                "bmc_ips": bmc_ips or [],
+                "os_ips": os_ips or [],
+                "switch_os_ips": switch_os_ips or [],
+            }
+        )
+    except Exception as exc:
+        return {"ok": False, "error": str(exc)[:300]}
+    return {
+        "ok": True,
+        "job_id": job.get("job_id"),
+        "status": job.get("status"),
+        "rack": f"{job.get('rack_serial_number')}/{job.get('rack_name')}",
+        "ui": _point_ui("look", "firmware", "firmware job", path="floor"),
+    }
+
+
 def tool_read_sop(db: Session, id: str | None = None, title: str | None = None, **_kw: Any) -> dict[str, Any]:
     from sqlalchemy import select
 
@@ -3251,6 +3403,11 @@ HANDLERS: dict[str, Callable[..., Any]] = {
     "sync_inventory": tool_sync_inventory,
     "list_sops": tool_list_sops,
     "read_sop": tool_read_sop,
+    "list_knowledge": tool_list_knowledge,
+    "read_knowledge": tool_read_knowledge,
+    "list_firmware_jobs": tool_list_firmware_jobs,
+    "get_firmware_phases": tool_get_firmware_phases,
+    "start_firmware_job": tool_start_firmware_job,
     "list_nodes": tool_list_nodes,
     "bmc_get": tool_bmc_get,
     "bmc_reset": tool_bmc_reset,
@@ -3294,6 +3451,7 @@ MUTATING = {
     "patch_node",
     "add_node",
     "ui_fill",
+    "start_firmware_job",
 }
 
 _DEFAULT_CHOICES = [
@@ -3750,6 +3908,9 @@ def _run_chat(
     sops = tool_list_sops(db).get("docs") or []
     if sops:
         extra += " SOP docs on file: " + ", ".join(str(d.get("title") or d.get("filename")) for d in sops) + "."
+    know = tool_list_knowledge().get("docs") or []
+    if know:
+        extra += " Argus knowledge: " + ", ".join(str(d.get("title") or d.get("id")) for d in know) + ". Read one with read_knowledge before you explain it."
     if atts:
         extra += " Attached this turn: " + ", ".join(f"{r.filename} ({r.kind})" for r in atts) + "."
 

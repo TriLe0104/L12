@@ -305,8 +305,10 @@ def test_health_poll_skips_direct_redfish_when_the_rack_pxe_is_down():
         bmc_health._FAIL_UNTIL.clear()
 
 
-def test_shelf_miss_zeros_the_last_reading():
-    """A PowerShelf that does not answer this poll is 0 kW, not its previous total_power_out."""
+def test_shelf_miss_holds_the_last_reading_through_the_grace():
+    """One missed total_power_out keeps the last reading. Silence past the grace is 0 kW."""
+    import time
+
     import app.gpu_power as gp
 
     nodes = [
@@ -316,6 +318,11 @@ def test_shelf_miss_zeros_the_last_reading():
     index = gp._shelf_index(nodes)
     gp._LIVE_SHELF.clear()
     try:
+        gp._ingest_shelf(index, {"bmc_ip": "10.1.1.1", "total_w": None, "error": "no-watt-reading"})
+        rows, total, live, src = gp._merge_shelf_rows("rack", gp._read_shelf_cache().get("rack") or [])
+        assert src == "down" and live is False and total == 0
+        assert rows and rows[0]["down"] is True and rows[0]["kw"] == 0
+
         gp._ingest_shelf(index, {"bmc_ip": "10.1.1.1", "total_w": 1600, "sensor_name": "total_power_out"})
         gp._ingest_shelf(index, {"bmc_ip": "10.1.1.2", "total_w": 4100, "sensor_name": "total_power_out"})
         rows, total, live, src = gp._merge_shelf_rows("rack", gp._read_shelf_cache().get("rack") or [])
@@ -333,10 +340,38 @@ def test_shelf_miss_zeros_the_last_reading():
         rows, total, live, src = gp._merge_shelf_rows("rack", gp._read_shelf_cache().get("rack") or [])
         by_index = {row["index"]: row for row in rows}
         assert live and src == "redfish"
+        assert by_index[1]["down"] is False and abs(by_index[1]["kw"] - 1.6) < 0.001
+        assert by_index[2]["down"] is False and abs(by_index[2]["kw"] - 3.9) < 0.001
+        assert abs(total - 5.5) < 0.001
+
+        with patch("app.pxe_hop.ensure_host", return_value=False):
+            assert gp._poll_shelf_group("10.40.141.1", nodes, index) is False
+        rows, total, live, src = gp._merge_shelf_rows("rack", gp._read_shelf_cache().get("rack") or [])
+        assert live and src == "redfish" and abs(total - 5.5) < 0.001
+        assert rows and all(not row["down"] for row in rows)
+
+        stale_at = time.time() - gp._SHELF_MISS_GRACE_S - 1
+        with gp._LIVE_GPU_LOCK:
+            for row in gp._LIVE_SHELF["rack"]:
+                row["t"] = stale_at
+        with patch("app.pxe_hop.ensure_host", return_value=True), patch(
+            "app.pxe_hop.fetch_psu_power",
+            return_value={
+                "10.1.1.1": {"bmc_ip": "10.1.1.1", "total_w": None, "error": "no-watt-reading"},
+                "10.1.1.2": {"bmc_ip": "10.1.1.2", "total_w": 3900, "sensor_name": "total_power_out"},
+            },
+        ):
+            assert gp._poll_shelf_group("10.40.141.1", nodes, index) is True
+        rows, total, live, src = gp._merge_shelf_rows("rack", gp._read_shelf_cache().get("rack") or [])
+        by_index = {row["index"]: row for row in rows}
         assert by_index[1]["down"] is True and by_index[1]["kw"] == 0
         assert by_index[2]["down"] is False and abs(by_index[2]["kw"] - 3.9) < 0.001
-        assert abs(total - 3.9) < 0.001
+        assert live and abs(total - 3.9) < 0.001
 
+        with gp._LIVE_GPU_LOCK:
+            for row in gp._LIVE_SHELF["rack"]:
+                if int(row["index"]) == 2:
+                    row["t"] = stale_at
         with patch("app.pxe_hop.ensure_host", return_value=False):
             assert gp._poll_shelf_group("10.40.141.1", nodes, index) is False
         rows, total, live, src = gp._merge_shelf_rows("rack", gp._read_shelf_cache().get("rack") or [])

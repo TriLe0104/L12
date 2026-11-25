@@ -394,7 +394,8 @@ button.nav-link {
   }
 }
 
-.main:has(.cluster-app) {
+.main:has(.cluster-app),
+.main:has(.maxlps-page) {
   padding: 0;
   overflow: hidden;
   display: flex;
@@ -5433,7 +5434,9 @@ button.jobcard-thumb:focus-visible {
     display: block;
   }
 
-  .main {
+  .main,
+  .main:has(.cluster-app),
+  .main:has(.maxlps-page) {
     padding: 0;
     overflow: visible;
   }

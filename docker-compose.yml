@@ -1,6 +1,7 @@
 # Default stack for the PXE host. Do not take Argus/Libra ports.
 #   Argus  :3000 UI  :8000 API
 #   L12    :3333 UI  :8001 API  :5433 Postgres
+#   The UI container uses the host network and listens on 3333.
 #
 #   cp .env.example .env
 #   sudo docker compose up -d --build
@@ -52,19 +53,34 @@ services:
     build:
       context: ./frontend
       args:
-        API_PROXY: http://host.docker.internal:8001
+        API_PROXY: http://127.0.0.1:8001
         NEXT_PUBLIC_API_BASE: ""
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
+    # Host network: the API is also on the host, and the bridge cannot open
+    # port 8001. Edge listens on 3333 so it does not take Argus on 3000.
+    network_mode: host
     environment:
-      API_PROXY: http://host.docker.internal:8001
-      PORT: "3000"
+      API_PROXY: http://127.0.0.1:8001
+      PORT: "3333"
       NEXT_INNER_PORT: "3001"
-    ports:
-      - "3333:3000"
     depends_on:
       - api
+
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "127.0.0.1:9090:9090"
+    volumes:
+      - ./deploy/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - l12_prom:/prometheus
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=15d
+      - --web.listen-address=:9090
 
 volumes:
   l12_pgdata:
   l12_uploads:
+  l12_prom:

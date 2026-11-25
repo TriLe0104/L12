@@ -755,6 +755,14 @@ def _watt_ts(dt: datetime) -> float:
 
 def watt_series(db: Session, start_ts: float, end_ts: float, points: int = 48) -> list[dict[str, Any]]:
     """Downsampled PowerShelf / GPU kW history for the cluster overview."""
+    try:
+        from . import prom
+
+        series = prom.watt_series(float(start_ts), float(end_ts), points)
+    except Exception:
+        series = None
+    if series:
+        return series
     start_dt = datetime.fromtimestamp(float(start_ts) - 2, timezone.utc).replace(tzinfo=None)
     end_dt = datetime.fromtimestamp(float(end_ts) + 2, timezone.utc).replace(tzinfo=None)
     rows = list(
@@ -797,6 +805,14 @@ def watt_series(db: Session, start_ts: float, end_ts: float, points: int = 48) -
 
 def last_watt_by_rack(db: Session) -> dict[str, dict[str, float]]:
     """Newest stored shelf/GPU kW per registered rack."""
+    try:
+        from . import prom
+
+        live = prom.last_rack_watts()
+    except Exception:
+        live = None
+    if live:
+        return live
     rows = list(db.scalars(select(MaxLpsRackWatt).order_by(MaxLpsRackWatt.ts.desc()).limit(400)).all())
     out: dict[str, dict[str, float]] = {}
     for row in rows:
@@ -864,6 +880,12 @@ def remember_gpu_samples() -> None:
     if not rows:
         return
     _last_gpu_sample = now
+    try:
+        from . import prom
+
+        prom.observe_gpus(rows)
+    except Exception:
+        pass
     ts = datetime.now(timezone.utc)
     try:
         from .db import SessionLocal
@@ -899,6 +921,14 @@ def gpu_watt_history(
         )
         .order_by(GpuWattSample.ts.asc())
     ).all()
+    try:
+        from . import prom
+
+        plotted = prom.gpu_watt_series(gpu_id, start, end, points)
+    except Exception:
+        plotted = None
+    if plotted:
+        return {"id": gpu_id, "from_ts": start, "to_ts": end, "points": plotted}
     samples: list[tuple[float, float]] = []
     for ts, watts in rows:
         if not isinstance(watts, (int, float)):
@@ -926,6 +956,18 @@ def record_from_view(db: Session, view: dict[str, Any]) -> None:
         return
     ts = datetime.now(timezone.utc)
     totals = view.get("totals") or {}
+    rack_rows = list(view.get("racks") or [])
+    try:
+        from . import prom
+
+        prom.observe_power(
+            totals,
+            rack_rows,
+            rack_count=len(rack_rows),
+            gpu_count=int(totals.get("gpus_total") or 0),
+        )
+    except Exception:
+        pass
     db.add(
         MaxLpsClusterWatt(
             ts=ts,
@@ -944,7 +986,7 @@ def record_from_view(db: Session, view: dict[str, Any]) -> None:
         if rid:
             by_rack.setdefault(rid, []).append(g)
     known = set(db.scalars(select(MaxLpsRack.id)).all())
-    for r in view.get("racks") or []:
+    for r in rack_rows:
         rid = r.get("id")
         if rid not in known:
             continue
@@ -971,6 +1013,16 @@ def record_from_view(db: Session, view: dict[str, Any]) -> None:
 
 
 def cluster_watts(db: Session, since: datetime | None = None, limit: int = 2000) -> list[dict[str, Any]]:
+    end = time.time()
+    start = since.timestamp() if since is not None else end - WATT_KEEP.total_seconds()
+    try:
+        from . import prom
+
+        rows = prom.cluster_watt_rows(start, end, max(1, min(limit, 20000)))
+    except Exception:
+        rows = None
+    if rows:
+        return rows
     q = select(MaxLpsClusterWatt).order_by(MaxLpsClusterWatt.ts.desc()).limit(max(1, min(limit, 20000)))
     if since is not None:
         q = q.where(MaxLpsClusterWatt.ts >= since)
@@ -992,6 +1044,16 @@ def cluster_watts(db: Session, since: datetime | None = None, limit: int = 2000)
 
 
 def rack_watts(db: Session, rack_id: str, since: datetime | None = None, limit: int = 2000) -> list[dict[str, Any]]:
+    end = time.time()
+    start = since.timestamp() if since is not None else end - WATT_KEEP.total_seconds()
+    try:
+        from . import prom
+
+        rows = prom.rack_watt_rows(rack_id, start, end, max(1, min(limit, 20000)))
+    except Exception:
+        rows = None
+    if rows:
+        return rows
     q = (
         select(MaxLpsRackWatt)
         .where(MaxLpsRackWatt.rack_id == rack_id)

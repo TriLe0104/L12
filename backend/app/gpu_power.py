@@ -1,8 +1,9 @@
 """GB300 GPU / node / power-shelf telemetry for the MaxLPS tab.
 
 Topology is fixed for this campus: 18 compute nodes per rack, 4 GB300 GPUs
-per node (NVL72). Per-GPU watts come from BMC Redfish EnvironmentMetrics
-(PowerWatts.Reading) over direct HTTPS — same path as cluster health.
+per node (NVL72). Per-GPU watts come from one BMC report, HGX_PlatformEnvironmentMetrics_0
+(HGX_GPU_n_Power_0). A report with no fresh GPU power falls back to four
+EnvironmentMetrics reads. Cap posts still PATCH EnvironmentMetrics.
 The PXE hop is only used to write GPU caps, and for PowerShelf BMCs that
 are off-net. Do not SSH-exec GPU polls through the hop (root lock).
 """
@@ -621,6 +622,8 @@ _OS_PROC_SH = """set -e
 nvidia-smi --query-gpu=index,uuid --format=csv,noheader,nounits
 printf '\\n--APPS--\\n'
 nvidia-smi --query-compute-apps=gpu_uuid,pid,process_name,used_gpu_memory --format=csv,noheader,nounits || true
+printf '\\n--PMON--\\n'
+nvidia-smi pmon -c 1 || true
 printf '\\n--CMD--\\n'
 pids=$(nvidia-smi --query-compute-apps=pid --format=csv,noheader,nounits 2>/dev/null || true)
 for p in $pids; do
@@ -660,7 +663,14 @@ def _procs_from_smi(raw: str) -> tuple[dict[int, dict[str, Any]], bool]:
     if "--APPS--" not in text:
         return {}, False
     gpu_part, rest = text.split("--APPS--", 1)
-    if "--CMD--" in rest:
+    pmon_part = ""
+    if "--PMON--" in rest:
+        app_part, rest = rest.split("--PMON--", 1)
+        if "--CMD--" in rest:
+            pmon_part, cmd_part = rest.split("--CMD--", 1)
+        else:
+            pmon_part, cmd_part = rest, ""
+    elif "--CMD--" in rest:
         app_part, cmd_part = rest.split("--CMD--", 1)
     else:
         app_part, cmd_part = rest, ""
@@ -669,7 +679,13 @@ def _procs_from_smi(raw: str) -> tuple[dict[int, dict[str, Any]], bool]:
         parts = [_csv_cell(part) for part in line.split(",")]
         if len(parts) < 2 or not parts[0].lstrip("-").isdigit():
             continue
-        uuid_index[parts[1]] = int(parts[0])
+        idx = int(parts[0])
+        token = parts[1].strip()
+        if not token:
+            continue
+        uuid_index[token.casefold()] = idx
+        if token.upper().startswith("GPU-"):
+            uuid_index[token[4:].casefold()] = idx
     cmds: dict[int, str] = {}
     for line in cmd_part.splitlines():
         line = line.strip()
@@ -684,7 +700,12 @@ def _procs_from_smi(raw: str) -> tuple[dict[int, dict[str, Any]], bool]:
         parts = [_csv_cell(part) for part in line.split(",")]
         if len(parts) < 3 or not parts[1].isdigit():
             continue
-        idx = uuid_index.get(parts[0])
+        token = parts[0].strip()
+        idx = uuid_index.get(token.casefold())
+        if idx is None and token.upper().startswith("GPU-"):
+            idx = uuid_index.get(token[4:].casefold())
+        if idx is None and token.isdigit():
+            idx = int(token)
         if idx is None:
             continue
         mem = 0
@@ -698,6 +719,21 @@ def _procs_from_smi(raw: str) -> tuple[dict[int, dict[str, Any]], bool]:
         base = (name.rsplit("/", 1)[-1] or name)[:80]
         cmd = (cmds.get(pid) or name)[:160]
         grouped.setdefault(idx, []).append((mem, pid, base, cmd))
+    for line in pmon_part.splitlines():
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        bits = line.split()
+        if len(bits) < 2 or not bits[0].isdigit() or not bits[1].isdigit():
+            continue
+        idx = int(bits[0])
+        pid = int(bits[1])
+        bucket = grouped.setdefault(idx, [])
+        if any(row[1] == pid for row in bucket):
+            continue
+        cmd = (" ".join(bits[7:]) if len(bits) > 7 else "")[:160]
+        base = ((cmd.split() or ["—"])[0].rsplit("/", 1)[-1] or "—")[:80]
+        bucket.append((0, pid, base, cmd or base))
     out: dict[int, dict[str, Any]] = {}
     for idx, bucket in grouped.items():
         bucket.sort(key=lambda row: row[0], reverse=True)
@@ -725,13 +761,40 @@ def _procs_from_smi(raw: str) -> tuple[dict[int, dict[str, Any]], bool]:
     return out, True
 
 
+def _node_processes(rows: dict[int, dict[str, Any]], gpu_n: int) -> list[dict[str, Any]]:
+    """Every compute app on this node. A job nvidia-smi tags on one GPU still shows on the other three."""
+    own = gpu_n - 1
+    seen: set[int] = set()
+    apps: list[dict[str, Any]] = []
+    for idx in [own, *[i for i in sorted(rows) if i != own]]:
+        for app in (rows.get(idx) or {}).get("processes") or []:
+            pid = int(app.get("pid") or 0)
+            if pid <= 0 or pid in seen:
+                continue
+            seen.add(pid)
+            apps.append(app)
+    apps.sort(key=lambda row: int(row.get("mem_mib") or 0), reverse=True)
+    return apps
+
+
 def _proc_row(rows: dict[int, dict[str, Any]] | None, *, ok: bool, gpu_n: int) -> dict[str, Any]:
     if not ok or rows is None:
         return dict(_UNKNOWN_PROC)
-    found = rows.get(gpu_n - 1)
-    if not found:
+    apps = _node_processes(rows or {}, gpu_n)
+    if not apps:
         return dict(_IDLE_PROC)
-    return found
+    top = apps[0]
+    extra = len(apps) - 1
+    workload = str(top.get("workload") or top.get("process") or "—")
+    if extra:
+        workload = f"{workload} +{extra}"[:160]
+    return {
+        "process": top.get("process") or "—",
+        "workload": workload,
+        "workload_kind": "job",
+        "pid": int(top.get("pid") or 0),
+        "processes": apps,
+    }
 
 
 def _load_os_login(rack_id: str, node_index: int) -> dict[str, str] | None:
@@ -885,7 +948,10 @@ def watch_curve(gpu_id: str) -> dict[str, Any]:
     live = live_map.get(gpu_id)
     if live and live.get("watts") is not None:
         watts = float(live["watts"])
-        if live.get("setpoint_w") is not None:
+        posted = LOOP.last_posted.get(gpu_id)
+        if posted is not None:
+            sp = float(posted)
+        elif live.get("setpoint_w") is not None:
             sp = float(live["setpoint_w"])
         elif cached and cached.get("setpoint_w") is not None:
             sp = float(cached["setpoint_w"])
@@ -931,10 +997,10 @@ def _usage_w(activity: float) -> float:
 
 
 def _cap_ceiling(lo: float, hi: float) -> float:
-    """Posted cap never reaches the GPU max the operator set."""
-    if hi <= lo + 1:
+    """Highest watts a posted cap may use. That is this GPU's max."""
+    if hi < lo:
         return lo
-    return min(hi - 12.0, lo + (hi - lo) * 0.96)
+    return hi
 
 
 def _poll_wait_s(elapsed_s: float, interval_s: float | None = None) -> float:
@@ -1056,7 +1122,7 @@ def _post_caps(
     """cap_i = avg_usage_i / bestCapPercent, fitted to the GPU share of the envelope.
 
     DESIRED_CAP_PERCENT is usage/cap (e.g. 0.80 → cap is 125% of usage).
-    Caps stay below each GPU's max. If the cluster is short on budget,
+    Caps stay at or under each GPU's max. If the cluster is short on budget,
     usage/cap is raised so total caps fit (p_fit = sum(usage)/allowable).
     """
     n = len(usages)
@@ -1456,7 +1522,7 @@ def _argus_shelf_rows() -> dict[str, list[dict[str, Any]]]:
 
 
 def _rows_from_shelf_map(rid: str, live: list[dict[str, Any]], source: str) -> tuple[list[dict[str, Any]], float, bool]:
-    """Sum only shelves that answered. A miss is 0 kW with down=True, not the previous reading."""
+    """Sum shelves that are up. A miss stays at the last reading until the grace expires."""
     out: list[dict[str, Any]] = []
     total = 0.0
     any_up = False
@@ -1499,8 +1565,10 @@ def _merge_shelves(rid: str) -> tuple[list[dict[str, Any]], float, bool, str]:
 _LIVE_SHELF: dict[str, list[dict[str, Any]]] = {}
 _LIVE_SHELF_T = 0.0
 _LIVE_SHELF_BUSY = False
-# Backstop if a poll never finishes. A miss zeroes the shelf immediately; this only
-# expires a success the watcher did not replace. Longer than one dual-PXE poll (25s each).
+# A single missed total_power_out keeps the last good reading. Only a shelf that
+# stays silent this long is shown at 0 kW. The TTL is the backstop if the watcher
+# never writes again. It is longer than one dual-PXE poll (25s each).
+_SHELF_MISS_GRACE_S = 8.0
 _LIVE_SHELF_TTL = 75.0
 
 
@@ -1553,6 +1621,7 @@ def _shelf_targets() -> list[dict[str, Any]]:
                     "rack_id": s.rack_id,
                     "index": int(s.index),
                     "bmc_ip": ip,
+                    "mac": (s.mac or "").strip().lower(),
                     "user": s.user or "root",
                     "password": s.password or "",
                 }
@@ -1567,6 +1636,29 @@ _SHELF_WATCH: threading.Thread | None = None
 _SHELF_WATCH_LOCK = threading.Lock()
 
 
+def _shelf_row(rack_id: str, index: int) -> dict[str, Any] | None:
+    rows = _LIVE_SHELF.get(str(rack_id)) or []
+    for row in rows:
+        if int(row.get("index") or -1) == int(index):
+            return row
+    return None
+
+
+def _note_shelf_miss(meta: dict[str, Any], *, error: str, bmc_ip: str = "") -> None:
+    """Hold the last good total_power_out until this shelf has been silent for the grace."""
+    now = time.time()
+    with _LIVE_GPU_LOCK:
+        prev = _shelf_row(str(meta["rack_id"]), int(meta["index"]))
+        fresh = (
+            prev is not None
+            and not prev.get("down")
+            and now - float(prev.get("t") or 0.0) < _SHELF_MISS_GRACE_S
+        )
+    if fresh:
+        return
+    _write_shelf(meta, kw=0.0, down=True, error=error, bmc_ip=bmc_ip)
+
+
 def _write_shelf(
     meta: dict[str, Any],
     *,
@@ -1577,7 +1669,7 @@ def _write_shelf(
     error: str | None = None,
     bmc_ip: str = "",
 ) -> None:
-    """Replace this shelf's row. A miss stores 0 kW so the last reading cannot linger."""
+    """Replace this shelf's row. Callers that saw a miss go through _note_shelf_miss."""
     global _LIVE_SHELF, _LIVE_SHELF_T, _LIVE_SHELF_ERR
     rec = {
         "id": meta["id"],
@@ -1600,6 +1692,44 @@ def _write_shelf(
         if not down:
             _LIVE_SHELF_ERR = ""
         _LIVE_SHELF_T = rec["t"]
+    _publish_shelf_sensor(meta, kw=kw, down=down, sensor_name=sensor_name, bmc_ip=bmc_ip)
+
+
+def _publish_shelf_sensor(
+    meta: dict[str, Any],
+    *,
+    kw: float,
+    down: bool,
+    sensor_name: str | None,
+    bmc_ip: str,
+) -> None:
+    """PowerShelf total_power_out is the TotalPowerOut series Prometheus serves."""
+    try:
+        from . import prom
+
+        bmc = (bmc_ip or str(meta.get("bmc_ip") or "")).strip()
+        shelf = str(meta.get("index") if meta.get("index") is not None else "")
+        if down:
+            prom.drop_sensors("shelf", bmc=bmc, shelf=shelf)
+            return
+        folded = "".join(ch for ch in str(sensor_name or "").lower() if ch.isalnum())
+        name = "TotalPowerOut" if not folded or folded == "totalpowerout" else str(sensor_name).strip()
+        prom.observe_sensors(
+            "shelf",
+            [
+                {
+                    "sensor": name,
+                    "unit": "watts",
+                    "value": round(float(kw) * 1000.0, 1),
+                    "mac": (meta.get("mac") or "").strip().lower() or None,
+                    "bmc": bmc or None,
+                    "rack": meta.get("rack_id"),
+                    "shelf": shelf or None,
+                }
+            ],
+        )
+    except Exception:
+        return
 
 
 def _ingest_shelf(index: dict[str, dict[str, Any]], node: dict[str, Any]) -> None:
@@ -1611,13 +1741,7 @@ def _ingest_shelf(index: dict[str, dict[str, Any]], node: dict[str, Any]) -> Non
     if watts is None:
         watts = node.get("watts")
     if watts is None:
-        _write_shelf(
-            meta,
-            kw=0.0,
-            down=True,
-            error=str(node.get("error") or "no-watt-reading"),
-            bmc_ip=ip,
-        )
+        _note_shelf_miss(meta, error=str(node.get("error") or "no-watt-reading"), bmc_ip=ip)
         return
     _write_shelf(
         meta,
@@ -1634,7 +1758,7 @@ def _mark_group_down(nodes: list[dict[str, Any]], index: dict[str, dict[str, Any
         ip = str(n.get("bmc_ip") or "")
         meta = index.get(ip)
         if meta:
-            _write_shelf(meta, kw=0.0, down=True, error=error, bmc_ip=ip)
+            _note_shelf_miss(meta, error=error, bmc_ip=ip)
 
 
 def _shelf_index(nodes: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
@@ -1645,6 +1769,8 @@ def _shelf_index(nodes: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
             "id": n["id"],
             "rack_id": n["rack_id"],
             "index": int(n["index"]) + shift,
+            "bmc_ip": str(n["bmc_ip"]),
+            "mac": str(n.get("mac") or "").strip().lower(),
         }
         for n in nodes
     }
@@ -1678,7 +1804,7 @@ def _poll_shelf_group(host: str, nodes: list[dict[str, Any]], index: dict[str, d
         if ip and ip not in seen:
             meta = index.get(ip)
             if meta:
-                _write_shelf(meta, kw=0.0, down=True, error="no-response", bmc_ip=ip)
+                _note_shelf_miss(meta, error="no-response", bmc_ip=ip)
     return any_watts
 
 
@@ -1788,6 +1914,8 @@ _GPU_ENV_NAMES = (
     ("GPU_0", "GPU_1", "GPU_2", "GPU_3"),
     ("GPU_SXM_0", "GPU_SXM_1", "GPU_SXM_2", "GPU_SXM_3"),
 )
+# Cap min, max, and setpoint are not in the power report. Read them once per BMC.
+_REPORT_LIMITS: dict[str, dict[int, dict[str, Any]]] = {}
 
 
 _IDENT_T = 0.0
@@ -1922,11 +2050,21 @@ def _ingest_bmc(index: dict[str, tuple[str, str]], node: dict[str, Any]) -> None
         return
     with _LIVE_GPU_LOCK:
         for gid, rec in mapped.items():
-            if "read_ms" in rec:
-                continue
             prev = _LIVE_GPU.get(gid)
-            if isinstance(prev, dict) and isinstance(prev.get("read_ms"), (int, float)):
+            if "read_ms" not in rec and isinstance(prev, dict) and isinstance(prev.get("read_ms"), (int, float)):
                 rec["read_ms"] = prev["read_ms"]
+            # cap_w is the limit the BMC is holding. The set cap we posted
+            # stays on setpoint_w for the table, and the ramp does not use it.
+            reported = rec.get("setpoint_w")
+            if reported is not None:
+                rec["cap_w"] = float(reported)
+            elif isinstance(prev, dict) and prev.get("cap_w") is not None:
+                rec["cap_w"] = prev["cap_w"]
+            posted = LOOP.last_posted.get(gid)
+            if posted is not None:
+                rec["setpoint_w"] = float(posted)
+            elif "setpoint_w" not in rec and isinstance(prev, dict) and prev.get("setpoint_w") is not None:
+                rec["setpoint_w"] = prev["setpoint_w"]
         _LIVE_GPU.update(mapped)
         _LIVE_GPU_SRC = "redfish"
         _LIVE_GPU_ERR = ""
@@ -2048,15 +2186,64 @@ def _chassis_watts(ip: str, user: str, password: str) -> float | None:
         return None
 
 
+def _merge_report_limits(ip: str, user: str, password: str, raw: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Attach EnvironmentMetrics min, max, and setpoint. One pass per BMC."""
+    cached = _REPORT_LIMITS.get(ip)
+    fresh = cached is None
+    if cached is None:
+        found: list[dict[str, Any]] = []
+        for names in _GPU_ENV_NAMES:
+            with ThreadPoolExecutor(max_workers=len(names)) as pool:
+                futs = [pool.submit(_one_gpu_env, ip, user, password, n) for n in names]
+                found = [r for r in (f.result() for f in futs) if r]
+            if found:
+                break
+        cached = {}
+        for row in found:
+            ri = row.get("raw_index")
+            if ri is not None:
+                cached[int(ri)] = row
+        if cached:
+            _REPORT_LIMITS[ip] = cached
+    for row in raw:
+        ri = row.get("raw_index")
+        prev = cached.get(int(ri)) if ri is not None and cached else None
+        if not prev:
+            continue
+        for key in ("min_w", "max_w"):
+            if prev.get(key) is not None:
+                row[key] = prev[key]
+        if fresh and prev.get("setpoint_w") is not None:
+            row["setpoint_w"] = prev["setpoint_w"]
+        if prev.get("path"):
+            row["path"] = prev["path"]
+            row["id"] = prev.get("id") or row["id"]
+            row["processor"] = prev.get("processor") or row["processor"]
+    return raw
+
+
 def _fetch_direct_node(ip: str, user: str, password: str) -> dict[str, Any]:
     out: dict[str, Any] = {"bmc_ip": ip, "gpus": [], "total_w": None, "error": None}
     raw: list[dict[str, Any]] = []
-    for names in _GPU_ENV_NAMES:
-        with ThreadPoolExecutor(max_workers=len(names)) as pool:
-            futs = [pool.submit(_one_gpu_env, ip, user, password, n) for n in names]
-            raw = [r for r in (f.result() for f in futs) if r]
-        if raw:
-            break
+    try:
+        from . import bmc_health
+        from .pxe_hop import PLATFORM_POWER_REPORT, parse_gpu_power_report
+
+        t0 = time.time()
+        body = bmc_health.redfish_get(ip, PLATFORM_POWER_REPORT, user, password, timeout=8.0)
+        if isinstance(body, dict) and not body.get("_error"):
+            raw = parse_gpu_power_report(body, round((time.time() - t0) * 1000, 1))
+            if raw:
+                raw = _merge_report_limits(ip, user, password, raw)
+    except Exception:
+        raw = []
+    if not raw:
+        for names in _GPU_ENV_NAMES:
+            with ThreadPoolExecutor(max_workers=len(names)) as pool:
+                futs = [pool.submit(_one_gpu_env, ip, user, password, n) for n in names]
+                raw = [r for r in (f.result() for f in futs) if r]
+            if raw:
+                break
     out["total_w"] = _chassis_watts(ip, user, password)
     zero = any(g.get("raw_index") == 0 for g in raw)
     used: set[int] = set()
@@ -2354,11 +2541,13 @@ def live_ranking() -> dict[str, Any]:
     rows.sort(key=lambda row: (-row[0], row[1]))
     gpus: list[dict[str, Any]] = []
     for i, (watts, gid, rec) in enumerate(rows, start=1):
+        posted = LOOP.last_posted.get(gid)
+        setpoint = float(posted) if posted is not None else rec.get("setpoint_w")
         gpus.append(
             {
                 "id": gid,
                 "watts": round(watts, 1),
-                "setpoint_w": rec.get("setpoint_w"),
+                "setpoint_w": None if setpoint is None else round(float(setpoint), 1),
                 "min_w": rec.get("min_w"),
                 "max_w": rec.get("max_w"),
                 "rank": i,
@@ -2726,10 +2915,9 @@ def _snapshot_locked(
         rec["bmc_hi"] = hi
         if live.get("cap_w") is not None:
             rec["cap_w"] = float(live["cap_w"])
-        elif live.get("setpoint_w") is not None:
-            rec["cap_w"] = float(live["setpoint_w"])
-        if rec.get("cap_w") is not None:
-            rec["bmc_sp"] = float(rec["cap_w"])
+            rec["bmc_sp"] = float(live["cap_w"])
+        elif live.get("setpoint_w") is not None and LOOP.last_posted.get(rec["id"]) is None:
+            rec["bmc_sp"] = float(live["setpoint_w"])
         rec["hw_max"] = _release_cap_w(live)
         rec["path"] = live.get("path") or ""
         rec["bmc_ip"] = live.get("bmc_ip") or ""

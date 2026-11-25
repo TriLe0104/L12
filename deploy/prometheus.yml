@@ -1,0 +1,19 @@
+# Sensor history for L12. Prometheus scrapes the API gauges and keeps them.
+# 443 and 8020 are left alone: 443 is the VPN reservation, 8020 is the SAML callback.
+global:
+  scrape_interval: 5s
+  scrape_timeout: 4s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: l12
+    metrics_path: /api/prom/metrics
+    static_configs:
+      - targets:
+          # Local uvicorn, the dev compose service, and the PXE host API.
+          # A target that is not running is scraped as down and does not affect the others.
+          - 127.0.0.1:8000
+          - 127.0.0.1:8001
+          - api:8000
+          - host.docker.internal:8000
+          - host.docker.internal:8001

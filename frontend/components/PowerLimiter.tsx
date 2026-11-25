@@ -445,10 +445,10 @@ export function PowerPolicyFields({
     if (nextN !== "" && Number.isFinite(rawN) && rawN > 0 && nHi > 0) {
       rack_count = Math.max(1, Math.min(nHi, Math.round(rawN)));
     }
+    const gpu_power_percent = gpuPowerPct == null ? null : Number(nextGpu);
     if (![total_budget_kw, stay_under_pct, min_rack_kw, max_rack_kw].every(Number.isFinite)) return;
     if (stay_under_pct < 10 || stay_under_pct > 100) return;
     if (min_rack_kw < 8 || max_rack_kw < 20 || max_rack_kw > 2000 || min_rack_kw > max_rack_kw) return;
-    const gpu_power_percent = gpuPowerPct == null ? null : Number(nextGpu);
     if (gpu_power_percent != null && (gpu_power_percent < 10 || gpu_power_percent > 100)) return;
     const sameBudget = Math.abs(total_budget_kw - (data.total_budget_kw ?? data.default_budget_kw ?? 0)) < 50;
     const samePct = stay_under_pct === (data.threshold_pct ?? data.stay_under_pct);
@@ -523,7 +523,7 @@ export function PowerPolicyFields({
     >
       <PolicyField
         label="Total power"
-        tip="Site budget for this cluster. Every rack and GPU stays under this cap."
+        tip="Power budget for the cluster."
       >
         <span className="lps-policy-pct">
           <input
@@ -540,7 +540,7 @@ export function PowerPolicyFields({
       </PolicyField>
       <PolicyField
         label="Threshold"
-        tip="How much of the budget you actually allow to run. The rest is spare headroom for spikes."
+        tip="Percent of the budget the cluster may use. Usable power = total power × threshold."
       >
         <span className="lps-policy-pct">
           <input
@@ -557,7 +557,7 @@ export function PowerPolicyFields({
       </PolicyField>
       <PolicyField
         label="Min kW / rack"
-        tip="Lowest power a fed rack may sit at. A lower floor lets more racks stay on."
+        tip="Lowest power for a rack that is on. Most racks = (total power × threshold) ÷ min kW per rack."
       >
         <input
           type="number"
@@ -571,7 +571,7 @@ export function PowerPolicyFields({
       </PolicyField>
       <PolicyField
         label="Max kW / rack"
-        tip="Highest power a rack may draw. Static mode runs every fed rack at this level."
+        tip="Most power one rack may draw. Fewest racks = (total power × threshold) ÷ max kW per rack."
       >
         <input
           type="number"
@@ -585,7 +585,7 @@ export function PowerPolicyFields({
       </PolicyField>
       <PolicyField
         label="Racks"
-        tip="Suggested range from this budget: fewest at max kW/rack, most at min kW/rack. You can go below the low number; you cannot go above the high number."
+        tip="How many racks to power. Hint = (total power × threshold) ÷ max kW per rack, up to (total power × threshold) ÷ min kW per rack."
       >
         <span className="lps-policy-pct">
           <input

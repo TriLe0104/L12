@@ -700,7 +700,7 @@ export default function MaxLpsPage() {
                 step={1}
                 value={tableField}
                 aria-label="Power ranking refresh in milliseconds"
-                title="How often this ranking list re-reads live watts and reorders, in milliseconds. 1 ms to 120 s. A read still running finishes before the next one starts. Redfish and cap updates keep using Frequency, or Continuous when that is on."
+                title="How often the ranking table updates. Caps still follow Frequency or Continuous."
                 onChange={(e) => setTableField(e.target.value)}
                 onBlur={() => commitTable(tableField)}
                 onKeyDown={(e) => {
@@ -1314,8 +1314,8 @@ function ShelfRow({
   const allUp = shelves.length > 0 && shelves.every((s) => !s.down);
   const pct = allDown ? 0 : Math.min(100, (rack.shelf_kw / scale) * 100);
   const minPct = Math.min(100, (Math.max(0, minKw) / scale) * 100);
-  // Every shelf up stays green. Under the rack minimum is gold only when a
-  // shelf is down. Over the max stays red.
+  // Every shelf up stays green with those bars. Under the rack minimum is gold
+  // only when a shelf is down. Over the max stays red.
   const band = allDown
     ? "down"
     : rack.shelf_kw > maxKw + 0.05
@@ -1830,7 +1830,7 @@ function LoopFields({
     >
       <PolicyField
         label="Continuous"
-        tip="When on, the next PowerWatts read starts as soon as the previous one finishes, and PowerLimitWatts is sent the same way when the cap needs an update. Frequency still paces power shelves, and paces both calls when this is off. An unchanged cap, within 2 W, is not sent again."
+        tip="On: check GPUs and update caps as soon as the last check finishes. Off: use Frequency. Shelves always use Frequency."
       >
         <button
           type="button"
@@ -1852,7 +1852,7 @@ function LoopFields({
       </PolicyField>
       <PolicyField
         label="Frequency"
-        tip="How often live power is read, the GPU cap is calculated, and a new cap is sent, in milliseconds, when Continuous is off. 1 ms to 300 s. A read that is still running finishes before the next one starts. An unchanged cap is not sent again. Power shelves always use this."
+        tip="How often to read power and update caps, in milliseconds. Shelves always use Frequency."
       >
         <span className="lps-policy-pct">
           <input
@@ -1865,6 +1865,24 @@ function LoopFields({
             {...bind(setFreq)}
           />
           <span className="lps-unit">ms</span>
+        </span>
+      </PolicyField>
+      <PolicyField
+        label="GPU min"
+        tip="Lowest cap a GPU can be set to."
+      >
+        <span className="lps-policy-pct">
+          <input type="number" min={50} max={1400} step={10} value={minW} aria-label="GPU minimum watts" {...bind(setMinW)} />
+          W
+        </span>
+      </PolicyField>
+      <PolicyField
+        label="GPU max"
+        tip="Highest cap a GPU can be set to."
+      >
+        <span className="lps-policy-pct">
+          <input type="number" min={50} max={1400} step={10} value={maxW} aria-label="GPU maximum watts" {...bind(setMaxW)} />
+          W
         </span>
       </PolicyField>
       <PolicyField
@@ -1899,24 +1917,6 @@ function LoopFields({
             {...bind(setRangePct)}
           />
           %
-        </span>
-      </PolicyField>
-      <PolicyField
-        label="GPU min"
-        tip="Floor watts for every GPU. Idle draw and the lowest cap the loop will post."
-      >
-        <span className="lps-policy-pct">
-          <input type="number" min={50} max={1400} step={10} value={minW} aria-label="GPU minimum watts" {...bind(setMinW)} />
-          W
-        </span>
-      </PolicyField>
-      <PolicyField
-        label="GPU max"
-        tip="Ceiling watts. The loop will not post a GPU cap above this value."
-      >
-        <span className="lps-policy-pct">
-          <input type="number" min={50} max={1400} step={10} value={maxW} aria-label="GPU maximum watts" {...bind(setMaxW)} />
-          W
         </span>
       </PolicyField>
       <RampChart
@@ -2192,7 +2192,6 @@ function GpuInspector({
   const [histPoints, setHistPoints] = useState<{ t: number; w: number }[]>([]);
   const [histBounds, setHistBounds] = useState<{ from: number; to: number } | null>(null);
   const [histError, setHistError] = useState("");
-
 
   useEffect(() => {
     setLive({

@@ -8,7 +8,7 @@ from fastapi.responses import HTMLResponse, Response
 from . import migrations
 from .config import settings
 from .db import Base, SessionLocal, engine
-from .routers import agent, auth, cluster, fabric, maxlps, meta, provision, purchase_orders, staff_tasks, tests, uploads, users, workloads
+from .routers import agent, auth, cluster, fabric, firmware, knowledge, maxlps, meta, provision, purchase_orders, staff_tasks, tests, uploads, users, workloads
 from .routers import settings as settings_router
 from .seed import seed
 from .storage import UPLOAD_DIR, object_storage_configured, serve_upload
@@ -68,6 +68,8 @@ app.add_middleware(
 
 app.include_router(auth.router)
 app.include_router(agent.router)
+app.include_router(knowledge.router)
+app.include_router(firmware.router)
 app.include_router(cluster.router)
 app.include_router(maxlps.router)
 app.include_router(fabric.router)
@@ -101,10 +103,21 @@ def kvm_login_bounce() -> HTMLResponse:
     )
 
 
+@app.get("/api/prom/metrics")
+def prom_metrics() -> Response:
+    # Scrape target. Gauges only: temperatures and watts already on the panels.
+    from . import prom
+
+    return Response(prom.render(), media_type="text/plain; version=0.0.4; charset=utf-8")
+
+
 @app.get("/api/health")
 def health() -> dict[str, str]:
+    from . import prom
+
     return {
         "status": "ok",
         "auth_provider": settings.auth_provider,
         "uploads": "s3" if object_storage_configured() else "local",
+        "prometheus": prom.status(),
     }

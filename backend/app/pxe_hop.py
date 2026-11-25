@@ -23,6 +23,50 @@ from .config import settings
 
 _TLS = ssl._create_unverified_context()
 
+# One Redfish report carries all four live GPU watts. Cap posts still use
+# each GPU's EnvironmentMetrics path. DRAM and energy sensors are not watts.
+PLATFORM_POWER_REPORT = "/redfish/v1/TelemetryService/MetricReports/HGX_PlatformEnvironmentMetrics_0"
+_GPU_POWER_SENSOR = re.compile(r"^HGX_GPU_(\d+)_Power_0$")
+_GPU_ENV_PATH = "/redfish/v1/Systems/HGX_Baseboard_0/Processors/GPU_%s/EnvironmentMetrics"
+
+
+def parse_gpu_power_report(body: dict[str, Any], ms: float | None = None) -> list[dict[str, Any]]:
+    """GPU_n watts from HGX_PlatformEnvironmentMetrics_0. Skips stale rows."""
+    rows: list[dict[str, Any]] = []
+    seen: set[int] = set()
+    for item in body.get("MetricValues") or []:
+        if not isinstance(item, dict):
+            continue
+        oem = item.get("Oem") if isinstance(item.get("Oem"), dict) else {}
+        nv = oem.get("Nvidia") if isinstance(oem.get("Nvidia"), dict) else {}
+        if nv.get("MetricValueStale") is True:
+            continue
+        name = str(item.get("MetricProperty") or "").rsplit("/", 1)[-1]
+        match = _GPU_POWER_SENSOR.match(name)
+        if not match:
+            continue
+        try:
+            watts = float(item.get("MetricValue"))
+        except (TypeError, ValueError):
+            continue
+        index = int(match.group(1))
+        if index in seen:
+            continue
+        seen.add(index)
+        gpu = "GPU_%s" % index
+        row: dict[str, Any] = {
+            "id": gpu,
+            "processor": gpu,
+            "path": _GPU_ENV_PATH % index,
+            "raw_index": index,
+            "watts": watts,
+        }
+        if ms is not None:
+            row["ms"] = ms
+        rows.append(row)
+    rows.sort(key=lambda row: int(row["raw_index"]))
+    return rows
+
 
 class _Hop:
     """One SSH session to one PXE. Tunnels and uploaded scripts stay on that host."""
@@ -479,7 +523,7 @@ except Exception as e:
 
 
 _HOP_GPU_POWER = r"""
-import base64, concurrent.futures, http.client, json, socket, ssl, sys, threading, time
+import base64, concurrent.futures, http.client, json, re, socket, ssl, sys, threading, time
 raw_spec = sys.stdin.readline()
 spec = json.loads(raw_spec or "{}")
 ctx = ssl._create_unverified_context()
@@ -492,6 +536,7 @@ _pool_guard = threading.Lock()
 _tls_guard = threading.Lock()
 _pools = {}
 _tls_sessions = {}
+_limit_cache = {}
 
 def emit(obj):
     with _print_lock:
@@ -659,7 +704,79 @@ def fetch_bmc(target):
                 if row:
                     rows.append(row)
         return rows
-    raw = pull(["GPU_0", "GPU_1", "GPU_2", "GPU_3"])
+    def from_report():
+        # One call for GPU_0..3 watts. Keep the EnvironmentMetrics path so a
+        # later cap PATCH still has somewhere to go. Fall back when the report
+        # has no fresh GPU power sensors.
+        st, body, ms = get(ip, "/redfish/v1/TelemetryService/MetricReports/HGX_PlatformEnvironmentMetrics_0", user, password)
+        if st != 200 or not isinstance(body, dict) or body.get("_error"):
+            if st:
+                flags["status"] = st
+            return []
+        sensor = re.compile(r"^HGX_GPU_(\d+)_Power_0$")
+        rows = []
+        seen = set()
+        for item in body.get("MetricValues") or []:
+            if not isinstance(item, dict):
+                continue
+            oem = item.get("Oem") if isinstance(item.get("Oem"), dict) else {}
+            nv = oem.get("Nvidia") if isinstance(oem.get("Nvidia"), dict) else {}
+            if nv.get("MetricValueStale") is True:
+                continue
+            name = str(item.get("MetricProperty") or "").rsplit("/", 1)[-1]
+            match = sensor.match(name)
+            if not match:
+                continue
+            try:
+                watts = float(item.get("MetricValue"))
+            except (TypeError, ValueError):
+                continue
+            index = int(match.group(1))
+            if index in seen:
+                continue
+            seen.add(index)
+            gpu = "GPU_%s" % index
+            row = {
+                "id": gpu,
+                "processor": gpu,
+                "path": "/redfish/v1/Systems/HGX_Baseboard_0/Processors/%s/EnvironmentMetrics" % gpu,
+                "raw_index": index,
+                "watts": watts,
+            }
+            if ms is not None:
+                row["ms"] = ms
+            rows.append(row)
+        rows.sort(key=lambda row: row["raw_index"])
+        cached = _limit_cache.get(ip)
+        fresh_limits = cached is None
+        if cached is None:
+            pulled = pull(["GPU_0", "GPU_1", "GPU_2", "GPU_3"])
+            if not pulled:
+                pulled = pull(["GPU_SXM_0", "GPU_SXM_1", "GPU_SXM_2", "GPU_SXM_3"])
+            cached = {}
+            for prev in pulled:
+                ri = prev.get("raw_index")
+                if ri is not None:
+                    cached[ri] = prev
+            if cached:
+                _limit_cache[ip] = cached
+        for row in rows:
+            prev = (cached or {}).get(row.get("raw_index")) or {}
+            for key in ("min_w", "max_w"):
+                if prev.get(key) is not None:
+                    row[key] = prev[key]
+            # The report has no setpoint. Copy the BMC cap once, on the first
+            # limit read. Later passes must not paint that old cap over a post.
+            if fresh_limits and prev.get("setpoint_w") is not None:
+                row["setpoint_w"] = prev["setpoint_w"]
+            if prev.get("path"):
+                row["path"] = prev["path"]
+                row["id"] = prev.get("id") or row["id"]
+                row["processor"] = prev.get("processor") or row["processor"]
+        return rows
+    raw = from_report()
+    if not raw:
+        raw = pull(["GPU_0", "GPU_1", "GPU_2", "GPU_3"])
     if not raw:
         raw = pull(["GPU_SXM_0", "GPU_SXM_1", "GPU_SXM_2", "GPU_SXM_3"])
     zero = any(g.get("raw_index") == 0 for g in raw)
@@ -1090,7 +1207,7 @@ def read_gpu_round(
     timeout: float = 30.0,
     host: str | None = None,
 ) -> str:
-    """One EnvironmentMetrics pass. Calls on_node as each BMC finishes.
+    """One GPU power pass. Calls on_node as each BMC finishes.
 
     Returns a short error when no BMC reported watts.
     """

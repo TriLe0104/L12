@@ -28,6 +28,30 @@ if (-not (Listening 3000)) {
     Start-Process -FilePath (Join-Path $NodeDir "npm.cmd") -ArgumentList "run","dev" -WorkingDirectory (Join-Path $Root "frontend") -WindowStyle Minimized
 }
 
+# Prometheus keeps sensor history. The UI on 9090 opens on the live series.
+# 443 and 8020 stay untouched.
+if (-not (Listening 9090)) {
+    $docker = Get-Command docker -ErrorAction SilentlyContinue
+    $prom = Join-Path $env:USERPROFILE ".local\prometheus\prometheus.exe"
+    if ($docker) {
+        docker compose -f (Join-Path $Root "docker-compose.dev.yml") up -d prometheus
+    } elseif (Test-Path $prom) {
+        $promDir = Split-Path $prom
+        New-Item -ItemType Directory -Force -Path (Join-Path $promDir "data") | Out-Null
+        if (-not (Listening 9091)) {
+            Start-Process -FilePath $prom -WorkingDirectory $promDir -WindowStyle Minimized -ArgumentList @(
+                "--config.file=$(Join-Path $Root 'deploy\prometheus.yml')",
+                "--storage.tsdb.path=$(Join-Path $promDir 'data')",
+                "--storage.tsdb.retention.time=15d",
+                "--web.listen-address=127.0.0.1:9091"
+            )
+        }
+        Start-Process -FilePath $Python -ArgumentList (Join-Path $Root "deploy\prom_front.py") -WorkingDirectory $Root -WindowStyle Minimized
+    } else {
+        Write-Host "Prometheus not started. Install it under $prom or start Docker. Graphs keep using the local samples."
+    }
+}
+
 Write-Host "UI  http://localhost:3000"
 Write-Host "API http://localhost:8000/docs"
 Write-Host "login test@test / test"

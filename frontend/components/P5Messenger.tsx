@@ -2,10 +2,11 @@
 
 import { FormEvent, PointerEvent as ReactPointerEvent, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 import { ApiError, api, assetUrl } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { matchCue, type MonaCue } from "@/lib/monaCue";
 import { PAW_INNER, catWalkPath, findScene, huntFor, isPowerTarget, labelPoint, originPoint, parkPoint, pawsAlong, unionBox } from "@/lib/monaFx";
 
 import "./P5Messenger.css";
@@ -272,7 +273,10 @@ function cleanText(text: string) {
     .replace(/(^|\s)\*([^*]+)\*(?=\s|$)/g, "$1$2");
 }
 
-function quipsFor(path: string) {
+function quipsFor(path: string, tab = "") {
+  if ((path === "/cluster" || path.startsWith("/cluster/")) && (tab === "provision" || tab === "firmware")) {
+    return QUIPS.find((q) => q.prefix === "/provision")?.lines ?? FALLBACK_QUIPS;
+  }
   const hit = QUIPS.find((q) => path === q.prefix || path.startsWith(`${q.prefix}/`));
   return hit?.lines ?? FALLBACK_QUIPS;
 }
@@ -343,7 +347,7 @@ function sleep(ms: number) {
 function isChatChrome(el: Element | null) {
   return Boolean(
     el?.closest(
-      ".p5-dock, .p5-im, .p5-fab, .p5-quip, .p5-choices, .p5-compose, .p5-con-tab, .p5-console-drawer, .p5-agent-tab, .p5-agents-drawer, .p5-summon, .mona-stage",
+      ".p5-dock, .p5-im, .p5-fab, .p5-quip, .p5-quip-wrap, .p5-quip-choices, .p5-choices, .p5-compose, .p5-con-tab, .p5-console-drawer, .p5-agent-tab, .p5-agents-drawer, .p5-summon, .mona-stage",
     ),
   );
 }
@@ -581,9 +585,10 @@ function clampPanel(left: number, top: number, w: number, h: number): FabPos {
   return { left: Math.max(8, Math.min(left, maxL)), top: Math.max(8, Math.min(top, maxT)) };
 }
 
-function placeQuip(fab: FabPos): { left: number; top: number; maxWidth: number; side: "left" | "right" | "above" } {
+function placeQuip(fab: FabPos): { left: number; top: number; maxWidth: number; side: "left" | "right" | "above"; anchor: "start" | "end" | "center" } {
   const pad = 10;
-  const fabSize = 92;
+  const gap = 6;
+  const fabSize = 98;
   const vw = window.innerWidth;
   const vh = window.innerHeight;
   const ideal = 248;
@@ -596,28 +601,33 @@ function placeQuip(fab: FabPos): { left: number; top: number; maxWidth: number; 
   else if (leftSpace >= minSide) side = "right";
   else if (aboveSpace >= 44) side = "above";
   else side = rightSpace >= leftSpace ? "left" : "right";
+  const top = Math.max(pad, Math.min(fab.top + 8, vh - 88));
 
   if (side === "left") {
-    const maxWidth = Math.max(96, Math.min(ideal, rightSpace));
     return {
-      left: fab.left + fabSize + 8,
-      top: Math.max(pad, Math.min(fab.top + 10, vh - 72)),
-      maxWidth,
+      left: fab.left + fabSize + gap,
+      top,
+      maxWidth: Math.max(96, Math.min(ideal, rightSpace - gap)),
       side,
+      anchor: "start",
     };
   }
   if (side === "right") {
-    const maxWidth = Math.max(96, Math.min(ideal, leftSpace));
     return {
-      left: Math.max(pad, fab.left - 8 - maxWidth),
-      top: Math.max(pad, Math.min(fab.top + 10, vh - 72)),
-      maxWidth,
+      left: fab.left - gap,
+      top,
+      maxWidth: Math.max(96, Math.min(ideal, leftSpace - gap)),
       side,
+      anchor: "end",
     };
   }
-  const maxWidth = Math.min(ideal, vw - pad * 2);
-  const left = Math.max(pad, Math.min(fab.left + fabSize / 2 - maxWidth / 2, vw - pad - maxWidth));
-  return { left, top: Math.max(pad, fab.top - 56), maxWidth, side: "above" };
+  return {
+    left: fab.left + fabSize / 2,
+    top: Math.max(pad, fab.top - 8),
+    maxWidth: Math.min(ideal, vw - pad * 2),
+    side: "above",
+    anchor: "center",
+  };
 }
 
 function Face({ src, initials }: { src: string | null; initials?: string }) {
@@ -630,6 +640,7 @@ function Face({ src, initials }: { src: string | null; initials?: string }) {
 
 export function P5Messenger() {
   const pathname = usePathname() || "/cluster";
+  const tab = useSearchParams().get("tab") || "";
   const router = useRouter();
   const { user } = useAuth();
   const meSrc = assetUrl(user?.avatar_url);
@@ -641,6 +652,7 @@ export function P5Messenger() {
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<Status | null>(null);
   const [quipIx, setQuipIx] = useState(0);
+  const [cue, setCue] = useState<MonaCue | null>(null);
   const [fab, setFab] = useState<FabPos | null>(loadFab);
   const [im, setIm] = useState<FabPos | null>(() => loadPos(IM_STORE, 360, 620));
   const [conOpen, setConOpen] = useState(loadConOpen);
@@ -678,22 +690,34 @@ export function P5Messenger() {
   const pickKey = pickSet.map((c) => c.label).join("|");
   const pickedJob = jobPick ? jobs.find((j) => j.id === jobPick) || null : null;
   const pickedLines = jobLines(pickedJob);
-  const pool = useMemo(() => (status && !status.online && !status.enabled ? AFK_QUIPS : quipsFor(pathname)), [pathname, status]);
+  const pool = useMemo(() => (status && !status.online && !status.enabled ? AFK_QUIPS : quipsFor(pathname, tab)), [pathname, tab, status]);
   const quip = pool[quipIx % pool.length];
 
   useEffect(() => {
     setQuipIx(0);
-  }, [pathname]);
+    setCue(null);
+  }, [pathname, tab]);
+
+  useEffect(() => {
+    const onCue = (ev: Event) => {
+      const detail = (ev as CustomEvent<MonaCue>).detail;
+      if (!detail?.text) return;
+      setCue(detail);
+      setFabHidden(false);
+    };
+    window.addEventListener("l12-mona-cue", onCue);
+    return () => window.removeEventListener("l12-mona-cue", onCue);
+  }, []);
 
   useEffect(() => {
     if (pickKey) setPicksOpen(true);
   }, [pickKey]);
 
   useEffect(() => {
-    if (open) return;
+    if (open || cue) return;
     const t = window.setInterval(() => setQuipIx((n) => n + 1), 11000);
     return () => window.clearInterval(t);
-  }, [open, pathname]);
+  }, [open, pathname, cue]);
 
   useEffect(() => {
     try {
@@ -1164,6 +1188,23 @@ export function P5Messenger() {
   }
 
   async function send(text: string, choice?: Choice) {
+    if (choice?.tool === "doc_chunk") {
+      const detail = String(choice.arguments?.detail || "");
+      const heading = String(choice.arguments?.heading || choice.label);
+      const docId = String(choice.arguments?.docId || "");
+      const again: Choice[] = (cue?.choices || []).map((row) => ({
+        label: row.label,
+        tool: "doc_chunk",
+        arguments: { detail: row.detail, heading: row.heading, docId: cue?.docId || docId },
+      }));
+      setLines((cur) => [
+        ...cur.map((line) => ({ ...line, choices: undefined })),
+        { id: nid(), role: "user", text: choice.label, at: Date.now() },
+        { id: nid(), role: "assistant", text: detail || choice.label, at: Date.now() + 1, choices: again },
+      ]);
+      if (docId) router.push(`/knowledge?doc=${encodeURIComponent(docId)}&chunk=${encodeURIComponent(heading)}`);
+      return;
+    }
     if (choice?.tool === "open_agent") {
       setLines((cur) => cur.map((l) => ({ ...l, choices: undefined })));
       openAgents(String(choice.arguments?.id || "") || undefined);
@@ -1172,6 +1213,23 @@ export function P5Messenger() {
     const content = text.trim();
     const files = choice ? [] : pending;
     if ((!content && !files.length) || busy) return;
+    const related = !choice ? matchCue(content, cue) : null;
+    if (related && cue?.docId) {
+      const userLine: Line = { id: nid(), role: "user", text: content, at: Date.now() };
+      setLines((cur) => [
+        ...cur.map((line) => ({ ...line, choices: undefined })),
+        userLine,
+        {
+          id: nid(),
+          role: "assistant",
+          text: `${related.heading}. I opened that section in ${cue.title}.`,
+          at: Date.now() + 1,
+        },
+      ]);
+      setDraft("");
+      router.push(`/knowledge?doc=${encodeURIComponent(cue.docId)}&chunk=${encodeURIComponent(related.heading)}`);
+      return;
+    }
     const userLine: Line = {
       id: nid(),
       role: "user",
@@ -1411,14 +1469,20 @@ export function P5Messenger() {
     ? ({ left: `${im.left}px`, top: `${im.top}px`, right: "auto", bottom: "auto" } as const)
     : undefined;
   const quipPlace = fab && typeof window !== "undefined" ? placeQuip(fab) : null;
-  const quipStyle = quipPlace
-    ? ({
+  const quipStyle: CSSProperties | undefined = quipPlace
+    ? {
         left: `${quipPlace.left}px`,
         top: `${quipPlace.top}px`,
         right: "auto",
         bottom: "auto",
         maxWidth: `${quipPlace.maxWidth}px`,
-      } as const)
+        transform:
+          quipPlace.anchor === "end"
+            ? "translateX(-100%) rotate(-2deg)"
+            : quipPlace.anchor === "center"
+              ? "translateX(-50%) rotate(-2deg)"
+              : "rotate(-2deg)",
+      }
     : undefined;
   const botOn = Boolean(status?.online);
 
@@ -1448,15 +1512,16 @@ export function P5Messenger() {
           )
         : null}
       {!open && !fabHidden ? (
-        <p
-          className="p5-quip"
-          role="status"
+        <div
+          className="p5-quip-wrap"
           data-placed={fab ? "true" : undefined}
           data-side={quipPlace?.side}
           style={quipStyle}
         >
-          {quip}
-        </p>
+          <p className="p5-quip" role="status">
+            {cue?.text || quip}
+          </p>
+        </div>
       ) : null}
       {!open && !fabHidden ? (
         <button

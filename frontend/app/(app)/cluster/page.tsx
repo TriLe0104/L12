@@ -1,19 +1,23 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useSearchParams } from "next/navigation";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useState } from "react";
 
+import { FloorNodePanel } from "@/components/FloorNodePanel";
 import { OverviewDash } from "@/components/OverviewDash";
 import { PowerPolicyFields, usePowerLimiter } from "@/components/PowerLimiter";
 import { RackBoard } from "@/components/RackBoard";
 import { RackPanel } from "@/components/RackPanel";
+import { StageBgSelect } from "@/components/StageBgSelect";
 import { SwitchPanel, type SelectedSwitch } from "@/components/SwitchPanel";
 import { ThemeDialog } from "@/components/ThemeDialog";
 import { api } from "@/lib/api";
 import { canEdit, useAuth } from "@/lib/auth";
 import type { Campus, ClusterOverview, ClusterRack, HallDetail, Telemetry } from "@/lib/cluster";
 import { formatKw } from "@/lib/cluster";
+import type { FwOverview } from "@/lib/firmware";
 import type { ZoomLevel } from "@/components/ClusterCanvas";
 
 import "./cluster.css";
@@ -38,6 +42,7 @@ export default function ClusterPage() {
 function ClusterPageInner() {
   const { user } = useAuth();
   const mayEdit = canEdit(user);
+  const router = useRouter();
   const searchParams = useSearchParams();
   const [tab, setTab] = useState<Tab>("overview");
   const [overview, setOverview] = useState<ClusterOverview | null>(null);
@@ -46,6 +51,7 @@ function ClusterPageInner() {
   const [hallId, setHallId] = useState<string | null>(null);
   const [zoom, setZoom] = useState<{ level: ZoomLevel; hallId: string | null }>({ level: "hall", hallId: null });
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [floorNode, setFloorNode] = useState<{ rackId: string; nodeId: string } | null>(null);
   const [hallOverview, setHallOverview] = useState(false);
   const [selectedNet, setSelectedNet] = useState<SelectedSwitch | null>(null);
   const [flyHallId, setFlyHallId] = useState<string | null>(null);
@@ -65,18 +71,73 @@ function ClusterPageInner() {
   const [rackPrefix, setRackPrefix] = useState("");
   const [restarting, setRestarting] = useState(false);
   const [clusterName, setClusterName] = useState("Firmus");
+  const [fw, setFw] = useState<FwOverview | null>(null);
+  const [floorTests, setFloorTests] = useState<{ id: string; name: string; status: string }[]>([]);
 
   const { data: power, setData: setPower, byId: powerByRack } = usePowerLimiter(tab === "floor" || tab === "racks");
   const inventoryCampus = campus?.source === "inventory";
 
   useEffect(() => {
     const q = (searchParams.get("tab") || "").toLowerCase();
+    if (q === "provision" || q === "firmware") {
+      router.replace(q === "firmware" ? "/provision?tab=firmware" : "/provision");
+      return;
+    }
     if (q === "racks" || q === "floor" || q === "overview") setTab(q);
-  }, [searchParams]);
+  }, [searchParams, router]);
+
+  function goTab(next: Tab) {
+    setTab(next);
+    if (next === "floor") {
+      setFlyHallId(null);
+      setHallOverview(false);
+    }
+    const params = new URLSearchParams(searchParams.toString());
+    if (next === "overview") params.delete("tab");
+    else params.set("tab", next);
+    const qs = params.toString();
+    router.replace(qs ? `/cluster?${qs}` : "/cluster", { scroll: false });
+  }
 
   const hall = halls.find((h) => h.id === hallId) ?? null;
   const selectedRacks = halls.flatMap((h) => h.racks).filter((r) => selectedIds.includes(r.id));
   const selected = selectedRacks.length === 1 ? selectedRacks[0] : null;
+  const runningFw = (fw?.jobs || []).filter((job) => job.status === "running" || job.status === "queued" || job.status === "cancelling");
+
+  useEffect(() => {
+    if (tab !== "floor") return;
+    let stop = false;
+    const pull = () => {
+      Promise.all([
+        api.firmwareOverview().catch(() => null),
+        api.agentJobs().catch(() => null),
+        api.testRuns().catch(() => null),
+      ]).then(([fwRow, jobs, runs]) => {
+        if (stop) return;
+        if (fwRow) setFw(fwRow);
+        const tests: { id: string; name: string; status: string }[] = [];
+        for (const job of jobs?.jobs || []) {
+          if (job.status === "running" || job.status === "queued") {
+            tests.push({ id: `agent-${job.id}`, name: job.rack || job.name, status: job.status });
+          }
+        }
+        (runs?.active_runs || []).forEach((run, i) => {
+          const rec = run && typeof run === "object" ? (run as Record<string, unknown>) : {};
+          const name = String(rec.test || rec.name || rec.rack_name || rec.serial_number || rec.id || "Test");
+          const status = String(rec.status || rec.state || "running");
+          const id = `argus-${String(rec.id || rec.run_id || rec.serial_number || i)}`;
+          tests.push({ id, name, status });
+        });
+        setFloorTests(tests);
+      });
+    };
+    pull();
+    const timer = window.setInterval(pull, 4000);
+    return () => {
+      stop = true;
+      window.clearInterval(timer);
+    };
+  }, [tab]);
   const overviewHall = hallOverview ? (halls.find((h) => h.id === hallId) ?? null) : null;
   const hudHall = halls.find((h) => h.id === (zoom.hallId ?? hallId)) ?? hall;
   const hudTelemetry: Telemetry | undefined =
@@ -407,22 +468,13 @@ function ClusterPageInner() {
           ) : (
             <span className="cluster-kicker">{clusterName || campus?.name || overview?.name || "Firmus"}</span>
           )}
-          <button type="button" data-mona="tab-overview" data-active={tab === "overview"} onClick={() => setTab("overview")}>
+          <button type="button" data-mona="tab-overview" data-active={tab === "overview"} onClick={() => goTab("overview")}>
             Overview
           </button>
-          <button type="button" data-mona="tab-racks" data-active={tab === "racks"} onClick={() => setTab("racks")}>
+          <button type="button" data-mona="tab-racks" data-active={tab === "racks"} onClick={() => goTab("racks")}>
             Racks
           </button>
-          <button
-            type="button"
-            data-mona="tab-floor"
-            data-active={tab === "floor"}
-            onClick={() => {
-              setTab("floor");
-              setFlyHallId(null);
-              setHallOverview(false);
-            }}
-          >
+          <button type="button" data-mona="tab-floor" data-active={tab === "floor"} onClick={() => goTab("floor")}>
             Floor
           </button>
         </div>
@@ -435,6 +487,7 @@ function ClusterPageInner() {
                 value={hallId ?? ""}
                 onChange={(e) => {
                   setSelectedIds([]);
+                  setFloorNode(null);
                   setHallId(e.target.value || null);
                   setFlyHallId(e.target.value || null);
                   setHallOverview(true);
@@ -448,6 +501,7 @@ function ClusterPageInner() {
                   </option>
                 ))}
               </select>
+              <StageBgSelect />
               {mayEdit && !inventoryCampus ? (
                 <span className="cluster-tools-hint">Add a rack on Racks — manual or Argus.</span>
               ) : null}
@@ -478,6 +532,20 @@ function ClusterPageInner() {
       {tab === "floor" && (
         <section className="cluster-floor" data-mona="floor">
           <div className="cluster-floor-stage">
+          {runningFw.length || floorTests.length ? (
+            <div className="floor-live" role="status">
+              {runningFw.map((job) => (
+                <Link key={job.job_id} href="/provision?tab=firmware">
+                  {`Firmware · ${job.rack_name} · ${job.status}`}
+                </Link>
+              ))}
+              {floorTests.map((job) => (
+                <Link key={job.id} href="/testing">
+                  {`Test · ${job.name} · ${job.status}`}
+                </Link>
+              ))}
+            </div>
+          ) : null}
           {halls.length > 0 ? (
             <ClusterCanvas
               halls={halls}
@@ -491,6 +559,7 @@ function ClusterPageInner() {
                 setPlaceMode(false);
                 setHallOverview(false);
                 setSelectedNet(null);
+                setFloorNode(null);
                 if (!id) {
                   setSelectedIds([]);
                   return;
@@ -501,6 +570,7 @@ function ClusterPageInner() {
                 });
                 setRackTab("overview");
               }}
+              onSelectNode={(rackId, nodeId) => setFloorNode({ rackId, nodeId })}
               onMove={onMove}
               onPlace={onPlace}
               onViewChange={(v) => setZoom({ level: v.level, hallId: v.hallId })}
@@ -508,6 +578,7 @@ function ClusterPageInner() {
                 setHallId(id);
                 setFlyHallId(id);
                 setSelectedIds([]);
+                setFloorNode(null);
                 setSelectedNet(null);
                 setHallOverview(true);
               }}
@@ -604,7 +675,7 @@ function ClusterPageInner() {
                 </div>
               </dl>
               <em className="zoom-hud-hint">
-                {zoom.level === "cluster" ? "Click a hall or a rack" : "Click a rack for the GB300 stencil"}
+                {zoom.level === "cluster" ? "Click a hall or a rack" : selected ? "Click a tray for node info" : "Select a rack"}
               </em>
             </aside>
           )}
@@ -719,7 +790,14 @@ function ClusterPageInner() {
               )}
             </aside>
           )}
-          {selected && (
+          {floorNode && selected?.id === floorNode.rackId ? (
+            <FloorNodePanel
+              rack={selected}
+              nodeId={floorNode.nodeId}
+              argusRacks={fw?.racks || []}
+              onClose={() => setFloorNode(null)}
+            />
+          ) : selected ? (
             <RackPanel
               rack={selected}
               tab={rackTab}
@@ -734,7 +812,7 @@ function ClusterPageInner() {
               onPower={(state) => patchSelected({ power_state: state })}
               onRestart={() => onRestart(selected)}
             />
-          )}
+          ) : null}
         </section>
       )}
 

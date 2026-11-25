@@ -126,7 +126,7 @@
 }
 
 .maxlps-page {
-  min-height: 100%;
+  min-height: 0;
   height: 100%;
   display: flex;
   flex-direction: column;
@@ -581,8 +581,9 @@
   min-height: 0;
   display: grid;
   grid-template-columns: minmax(16rem, 20rem) minmax(0, 1fr) minmax(15.5rem, 18.5rem);
+  grid-template-rows: minmax(0, 1fr);
   gap: 0.45rem;
-  overflow: visible;
+  overflow: hidden;
 }
 
 .maxlps-shelves,
@@ -1345,10 +1346,24 @@
 }
 
 .maxlps-loop {
-  overflow: auto;
+  align-self: stretch;
+  max-height: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-bottom: 7rem;
+  scrollbar-gutter: stable;
   z-index: 4;
   container-type: inline-size;
   container-name: loop;
+}
+
+.maxlps-loop > :not(.maxlps-inv) {
+  flex: 0 0 auto;
+}
+
+.maxlps-loop > .maxlps-run {
+  min-height: auto;
 }
 
 .maxlps-run {
@@ -1847,6 +1862,7 @@
 @media (max-width: 1100px) {
   .maxlps-grid {
     grid-template-columns: 1fr;
+    grid-template-rows: none;
     overflow: auto;
   }
 
@@ -1854,6 +1870,7 @@
   .maxlps-gpus,
   .maxlps-loop {
     min-height: 16rem;
+    max-height: none;
   }
 
   .maxlps-stats {
@@ -1864,11 +1881,6 @@
 @media (max-height: 820px) {
   .maxlps-spark {
     height: 3.2rem;
-  }
-
-  .maxlps-loop .lps-policy input {
-    height: 1.5rem;
-    font-size: 0.88rem;
   }
 
   .maxlps-mix {

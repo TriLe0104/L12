@@ -239,6 +239,10 @@ html[data-theme="scc"] .network-app .network-table-wrap {
   background: var(--panel);
 }
 
+html[data-theme="scc"] .fw-desk-stage {
+  background: #d7e3f2;
+}
+
 html[data-theme="scc"] .maxlps-stats article,
 html[data-theme="scc"] .lps-hud {
   border: 1px solid var(--rule);

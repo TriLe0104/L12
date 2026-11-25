@@ -375,6 +375,36 @@ def build_fabric(halls: list[DataHall], inventory: list | None = None) -> dict:
 
 
 def live_traffic(fabric: dict) -> dict:
+    if fabric.get("measured") is False:
+        per_link = []
+        per_node: dict[str, dict] = {}
+        for node in fabric.get("nodes") or []:
+            per_node[node["id"]] = {"tx_gbps": 0.0, "rx_gbps": 0.0, "util_pct": 0.0}
+        for link in fabric.get("links") or []:
+            row = {
+                "id": link["id"],
+                "from_id": link["from_id"],
+                "to_id": link["to_id"],
+                "from_name": link["from_name"],
+                "to_name": link["to_name"],
+                "role": link["role"],
+                "tx_gbps": 0.0,
+                "rx_gbps": 0.0,
+                "util_pct": 0.0,
+                "state": link.get("state") or "Down",
+            }
+            per_link.append(row)
+        active = sum(1 for link in per_link if link["state"] == "Active")
+        return {
+            "ts": time.time(),
+            "active_links": active,
+            "total_tx_gbps": 0.0,
+            "total_rx_gbps": 0.0,
+            "nodes": per_node,
+            "links": per_link,
+            "all_links": per_link,
+            "measured": False,
+        }
     t = time.time()
     per_node: dict[str, dict] = {}
     per_link: list[dict] = []

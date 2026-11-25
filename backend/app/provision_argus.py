@@ -35,6 +35,14 @@ def _fill(node: InventoryNode, field: str, value: Any) -> None:
         setattr(node, field, incoming)
 
 
+def _assign(node: InventoryNode, field: str, value: Any) -> None:
+    """BMC and OS addresses follow Argus. A lease replaces the stored one."""
+    incoming = _blank(value)
+    if not incoming or getattr(node, field, None) == incoming:
+        return
+    setattr(node, field, incoming)
+
+
 def _is_local(node: InventoryNode) -> bool:
     return (node.source or "") in ("manual", "provision")
 
@@ -55,20 +63,23 @@ def _same_rack(node: InventoryNode, rack_key: str, rack_name: str) -> bool:
 
 def _fill_from_entry(node: InventoryNode, entry: dict[str, Any]) -> None:
     _fill(node, "bmc_mac", entry.get("bmc_mac"))
-    _fill(node, "bmc_ip", entry.get("bmc_ip"))
+    _assign(node, "bmc_ip", entry.get("bmc_ip"))
     _fill(node, "bmc_user", entry.get("bmc_username") or entry.get("bmc_user"))
     _fill(node, "bmc_password", entry.get("bmc_password"))
     _fill(node, "os_mac", entry.get("os_mac"))
-    _fill(node, "os_ip", entry.get("os_ip"))
+    _assign(node, "os_ip", entry.get("os_ip"))
     _fill(node, "os_username", entry.get("os_username") or entry.get("os_user"))
     _fill(node, "os_password", entry.get("os_password"))
     if not node.pxe_mac:
         node.pxe_mac = node.os_mac or node.bmc_mac
 
 
-def _copy_mgmt_to_os(node: InventoryNode) -> None:
+def _copy_mgmt_to_os(node: InventoryNode, *, replace_ip: bool = False) -> None:
     """Power shelves have no BMC. Argus stores the SSH login in the BMC columns."""
-    _fill(node, "os_ip", node.bmc_ip)
+    if replace_ip:
+        _assign(node, "os_ip", node.bmc_ip)
+    else:
+        _fill(node, "os_ip", node.bmc_ip)
     _fill(node, "os_username", node.bmc_user)
     _fill(node, "os_password", node.bmc_password)
 
@@ -346,7 +357,7 @@ def sync_from_argus(db: Session, force: bool = False, bundle: dict[str, Any] | N
                 if not node.bmc_user:
                     node.bmc_user = "ADMIN"
                 if node.kind == "power":
-                    _copy_mgmt_to_os(node)
+                    _copy_mgmt_to_os(node, replace_ip=True)
                 node.provision_status = _status(entry)
                 alive = _blank(entry.get("last_alive"))
                 if alive:

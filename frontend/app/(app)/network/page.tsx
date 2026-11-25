@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { api } from "@/lib/api";
 import type { FabricNode, FabricPort, FabricTopology, LiveLink, LiveTraffic } from "@/lib/cluster";
@@ -41,13 +41,16 @@ function PortFaceplate({
   onPick: (port: string) => void;
   picked: string;
 }) {
-  const byPort = new Map(ports.filter((p) => p.local_system === system).map((p) => [p.local_port, p]));
-  const cages = Array.from({ length: 64 }, (_, i) => String(i + 1));
+  const mine = ports.filter((p) => p.local_system === system);
+  const byPort = new Map(mine.map((p) => [p.local_port, p]));
+  const maxPort = mine.reduce((max, row) => Math.max(max, Number(row.local_port) || 0), 0);
+  const cages = Array.from({ length: Math.max(1, maxPort || 64) }, (_, i) => String(i + 1));
+  const quantum = /q2|quantum/i.test(system);
   return (
     <div className="faceplate">
       <div className="faceplate-head">
         <b>{system}</b>
-        <span>Quantum-2 · 64 × QSFP-DD</span>
+        <span>{quantum ? "Quantum-2" : "HCA"} · {cages.length} ports</span>
       </div>
       <div className="faceplate-grid">
         {cages.map((n) => {
@@ -59,8 +62,13 @@ function PortFaceplate({
               key={n}
               className="cage"
               data-state={state}
+              data-master={p?.master ? "true" : "false"}
               data-sel={picked === n ? "true" : "false"}
-              title={p ? `${p.physical_port ?? `QSFP-DD ${n}`} → ${p.peer_system || "empty"}` : `QSFP-DD ${n} empty`}
+              title={
+                p
+                  ? `${p.master ? "Master port · " : ""}${p.physical_port ?? `port ${n}`} → ${p.peer_system || "empty"}`
+                  : `port ${n} empty`
+              }
               onClick={() => onPick(n)}
             >
               {n}
@@ -111,7 +119,10 @@ function FabricMap({
   selectedId: string | null;
   onSelect: (id: string) => void;
 }) {
-  const hot = useMemo(() => new Set((live?.links ?? []).slice(0, 12).map((l) => l.id)), [live]);
+  const hot = useMemo(
+    () => new Set((live?.links ?? []).filter((link) => link.util_pct > 0).slice(0, 12).map((link) => link.id)),
+    [live],
+  );
   const layout = useMemo(() => {
     const spines = topo.nodes.filter((n) => n.role === "spine");
     const leaves = topo.nodes.filter((n) => n.role === "leaf" && (!hallFilter || n.hall_name === hallFilter));
@@ -265,6 +276,7 @@ export default function NetworkPage() {
   const [error, setError] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [hallFilter, setHallFilter] = useState("");
+  const [campusHalls, setCampusHalls] = useState<string[]>([]);
   const [roleFilter, setRoleFilter] = useState("");
   const [stateFilter, setStateFilter] = useState("");
   const [query, setQuery] = useState("");
@@ -272,16 +284,15 @@ export default function NetworkPage() {
   const [cage, setCage] = useState("");
   const [history, setHistory] = useState<number[]>([]);
 
-  const loadTopo = useCallback(async () => {
-    const data = await api.fabric();
+  const loadTopo = useCallback(async (scan = false) => {
+    const data = await api.fabric(scan);
     setTopo(data);
-    setSelectedId((cur) => cur ?? data.nodes.find((n) => n.role === "spine")?.id ?? null);
+    setSelectedId((cur) => cur ?? data.nodes.find((n) => n.role === "spine")?.id ?? data.nodes[0]?.id ?? null);
   }, []);
 
   const loadLive = useCallback(async () => {
     const data = await api.fabricLive();
     setLive(data);
-    setHistory((prev) => [...prev.slice(-39), data.total_tx_gbps]);
   }, []);
 
   const loadPorts = useCallback(async () => {
@@ -318,11 +329,32 @@ export default function NetworkPage() {
     loadPorts().catch((err) => setError(err instanceof Error ? err.message : "Failed to load ports"));
   }, [tab, loadPorts]);
 
-  const halls = useMemo(() => {
-    const names = new Set<string>();
+  useEffect(() => {
+    api.campus()
+      .then((campus) => setCampusHalls((campus.halls || []).map((hall) => hall.name).filter(Boolean)))
+      .catch(() => undefined);
+  }, []);
+
+  const clusterOptions = useMemo(() => {
+    const names = new Set<string>(campusHalls);
     for (const n of topo?.nodes ?? []) if (n.hall_name) names.add(n.hall_name);
     return [...names];
-  }, [topo]);
+  }, [campusHalls, topo]);
+
+  const clusterIds = useMemo(() => {
+    if (!hallFilter || !topo) return null;
+    const ids = new Set<string>();
+    for (const n of topo.nodes) if (n.hall_name === hallFilter) ids.add(n.id);
+    for (const link of topo.links) {
+      if (ids.has(link.from_id) || ids.has(link.to_id)) {
+        ids.add(link.from_id);
+        ids.add(link.to_id);
+      }
+    }
+    return ids;
+  }, [hallFilter, topo]);
+
+  const hallEmpty = Boolean(hallFilter && clusterIds && clusterIds.size === 0);
 
   const selected: FabricNode | undefined = topo?.nodes.find((n) => n.id === selectedId);
   const selectedLive = selected ? live?.nodes[selected.id] : undefined;
@@ -344,16 +376,37 @@ export default function NetworkPage() {
     return { line: pts.join(" "), area: `0,${h} ${pts.join(" ")} ${w},${h}` };
   }, [history]);
 
-  const hottest = live?.links ?? [];
+  const hottest = useMemo(() => {
+    const links = live?.links ?? [];
+    if (!clusterIds) return links;
+    return links.filter((link) => clusterIds.has(link.from_id) || clusterIds.has(link.to_id));
+  }, [live, clusterIds]);
+  const viewTx = clusterIds ? hottest.reduce((sum, link) => sum + link.tx_gbps, 0) : (live?.total_tx_gbps ?? 0);
+  const viewRx = clusterIds ? hottest.reduce((sum, link) => sum + link.rx_gbps, 0) : (live?.total_rx_gbps ?? 0);
+  const viewActive = clusterIds ? hottest.filter((link) => link.state === "Active").length : (live?.active_links ?? 0);
+  const histFilter = useRef(hallFilter);
+  useEffect(() => {
+    if (!live) return;
+    setHistory((prev) => {
+      const base = histFilter.current === hallFilter ? prev : [];
+      histFilter.current = hallFilter;
+      return [...base.slice(-39), viewTx];
+    });
+  }, [live, hallFilter, viewTx]);
   const switchNames = useMemo(() => {
-    const names = (topo?.nodes ?? []).filter((n) => n.role === "spine" || n.role === "leaf").map((n) => n.id);
-    return names;
-  }, [topo]);
+    return (topo?.nodes ?? [])
+      .filter((n) => n.role === "spine" || n.role === "leaf")
+      .filter((n) => !clusterIds || clusterIds.has(n.id))
+      .map((n) => n.id);
+  }, [topo, clusterIds]);
 
   useEffect(() => {
-    if (!switchId && switchNames[0]) setSwitchId(switchNames[0]);
+    if (switchNames.length && !switchNames.includes(switchId)) setSwitchId(switchNames[0]);
+    if (!switchNames.length && switchId) setSwitchId("");
   }, [switchId, switchNames]);
-  const spineNodes = topo?.nodes.filter((n) => n.role === "spine") ?? [];
+  const spineNodes = (topo?.nodes.filter((n) => n.role === "spine") ?? []).filter(
+    (n) => !clusterIds || clusterIds.has(n.id),
+  );
 
   return (
     <div className="cluster-app network-app">
@@ -374,19 +427,19 @@ export default function NetworkPage() {
           {live && (
             <span className="network-live-pill">
               <i />
-              {live.active_links} active · {formatGbps(live.total_tx_gbps)} Tx
+              {viewActive} active · {formatGbps(viewTx)} Tx
             </span>
           )}
           <select
             className="field"
             value={hallFilter}
             onChange={(e) => setHallFilter(e.target.value)}
-            aria-label="Filter hall"
+            aria-label="Cluster"
           >
-            <option value="">All halls</option>
-            {halls.map((h) => (
-              <option key={h} value={h}>
-                {h}
+            <option value="">All clusters</option>
+            {clusterOptions.map((name) => (
+              <option key={name} value={name}>
+                {name}
               </option>
             ))}
           </select>
@@ -394,7 +447,7 @@ export default function NetworkPage() {
             type="button"
             className="btn"
             onClick={() => {
-              loadTopo().catch((err) => setError(err instanceof Error ? err.message : "Refresh failed"));
+              loadTopo(true).catch((err) => setError(err instanceof Error ? err.message : "Refresh failed"));
               loadLive().catch(() => undefined);
               if (tab === "ports") loadPorts().catch(() => undefined);
             }}
@@ -415,7 +468,11 @@ export default function NetworkPage() {
 
       {tab === "map" && !topo && !error && <p className="widget-empty">Loading fabric…</p>}
 
-      {tab === "map" && topo && (
+      {tab === "map" && topo && hallEmpty && (
+        <p className="widget-empty">No IB links recorded for {hallFilter}.</p>
+      )}
+
+      {tab === "map" && topo && !hallEmpty && (
         <div className="network-body">
           <div className="network-map">
             <FabricMap
@@ -438,7 +495,10 @@ export default function NetworkPage() {
               <span>
                 <b data-k="up" /> Spine uplink
               </span>
-              <span>TOR to node stays on. Spine uplinks follow the switch you select.</span>
+              <span>
+                TOR to node stays on. Spine uplinks follow the switch you select.
+                {topo.summary.scanned_at ? ` IB scan ${topo.summary.scanned_at.slice(0, 19).replace("T", " ")}.` : ""}
+              </span>
             </div>
           </div>
           <aside className="network-side">
@@ -501,7 +561,11 @@ export default function NetworkPage() {
         </div>
       )}
 
-      {tab === "ports" && (
+      {tab === "ports" && hallEmpty && (
+        <p className="widget-empty">No IB links recorded for {hallFilter}.</p>
+      )}
+
+      {tab === "ports" && !hallEmpty && (
         <div className="ports-layout">
           <aside className="ports-face">
             <select
@@ -595,12 +659,16 @@ export default function NetworkPage() {
         </div>
       )}
 
-      {tab === "traffic" && (
+      {tab === "traffic" && hallEmpty && (
+        <p className="widget-empty">No IB links recorded for {hallFilter}.</p>
+      )}
+
+      {tab === "traffic" && !hallEmpty && (
         <div className="traffic-dash">
           <div className="kpi-row">
             <article className="kpi">
               <dt>Fabric Tx</dt>
-              <dd>{live ? formatGbps(live.total_tx_gbps) : "—"}</dd>
+              <dd>{live ? formatGbps(viewTx) : "—"}</dd>
               {spark && (
                 <svg className="spark" viewBox="0 0 120 36" aria-hidden>
                   <polygon points={spark.area} />
@@ -610,12 +678,12 @@ export default function NetworkPage() {
             </article>
             <article className="kpi">
               <dt>Fabric Rx</dt>
-              <dd>{live ? formatGbps(live.total_rx_gbps) : "—"}</dd>
-              <small>Simulated IB counters · 2s poll</small>
+              <dd>{live ? formatGbps(viewRx) : "—"}</dd>
+              <small>{live?.measured === false ? "No IB counters on this host" : "IB counters · 2s poll"}</small>
             </article>
             <article className="kpi">
               <dt>Active links</dt>
-              <dd>{live?.active_links ?? "—"}</dd>
+              <dd>{live ? viewActive : "—"}</dd>
               <small>{topo ? `${topo.summary.speed} Quantum-2` : ""}</small>
             </article>
             <article className="kpi">

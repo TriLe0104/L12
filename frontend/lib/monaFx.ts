@@ -39,6 +39,11 @@ export const HUNT: Record<string, { target: string; label: string }> = {
   list_agents: { target: "agents", label: "checking the crew…" },
   stop_agent: { target: "agents", label: "recalling a minion…" },
   open_agent: { target: "agents", label: "tuning the radio…" },
+  list_knowledge: { target: "knowledge", label: "reading the docs…" },
+  read_knowledge: { target: "knowledge", label: "studying Argus…" },
+  list_firmware_jobs: { target: "firmware", label: "checking firmware jobs…" },
+  get_firmware_phases: { target: "firmware", label: "reading flash phases…" },
+  start_firmware_job: { target: "firmware", label: "starting a flash…" },
 };
 
 const ALIAS: Record<string, string> = {
@@ -67,6 +72,10 @@ const ALIAS: Record<string, string> = {
   settings: '[data-mona="settings"], .settings-page',
   users: '[data-mona="users"], .users-page',
   agents: '[data-mona="agents"], .p5-agent-tab, .p5-agents-drawer',
+  knowledge: '[data-mona="knowledge"], .knowledge-page',
+  firmware: '[data-mona="firmware"], .fw-bay',
+  info: '[data-mona="knowledge"], .knowledge-page',
+  docs: '[data-mona="knowledge"], .knowledge-page',
 };
 
 function visible(el: HTMLElement) {
