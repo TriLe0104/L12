@@ -5,6 +5,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 export type UiTheme = "meow" | "scc" | "christmas";
 
 const KEY = "l12-ui-theme";
+const PICKED_KEY = "l12-ui-theme-picked";
 
 type ThemeState = {
   theme: UiTheme;
@@ -22,25 +23,42 @@ function isTheme(value: string | null): value is UiTheme {
   return value === "scc" || value === "meow" || value === "christmas";
 }
 
-function readStored(): UiTheme {
-  if (typeof document !== "undefined") {
-    const attr = document.documentElement.getAttribute("data-theme");
-    if (isTheme(attr)) return attr;
-  }
-  try {
-    const raw = window.localStorage.getItem(KEY);
-    if (isTheme(raw)) return raw;
-  } catch {
-    /* ignore */
-  }
-  return "meow";
+/** December 1 through December 25, local time. The boot script in app/layout.tsx matches this. */
+export function inSantaSeason(date: Date): boolean {
+  return date.getMonth() === 11 && date.getDate() >= 1 && date.getDate() <= 25;
 }
 
-function applyTheme(next: UiTheme) {
+export function seasonalDefault(date: Date): UiTheme {
+  return inSantaSeason(date) ? "christmas" : "meow";
+}
+
+function storedTheme(key: string): UiTheme | null {
+  try {
+    const raw = window.localStorage.getItem(key);
+    return isTheme(raw) ? raw : null;
+  } catch {
+    return null;
+  }
+}
+
+export function resolveTheme(date = new Date()): UiTheme {
+  const picked = storedTheme(PICKED_KEY);
+  if (picked) return picked;
+  // Production and Christmas were saved only by a choice. Meow was written automatically.
+  const stored = storedTheme(KEY);
+  if (stored === "scc" || stored === "christmas") return stored;
+  return seasonalDefault(date);
+}
+
+function applyDom(next: UiTheme) {
   document.documentElement.setAttribute("data-theme", next);
   document.documentElement.style.removeProperty("color-scheme");
+}
+
+function persistPick(next: UiTheme) {
   try {
     window.localStorage.setItem(KEY, next);
+    window.localStorage.setItem(PICKED_KEY, next);
   } catch {
     /* ignore */
   }
@@ -50,9 +68,9 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [theme, setThemeState] = useState<UiTheme>("meow");
 
   useEffect(() => {
-    const stored = readStored();
-    setThemeState(stored);
-    applyTheme(stored);
+    const next = resolveTheme();
+    setThemeState(next);
+    applyDom(next);
   }, []);
 
   useEffect(() => {
@@ -61,7 +79,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   const setTheme = useCallback((next: UiTheme) => {
     setThemeState(next);
-    applyTheme(next);
+    applyDom(next);
+    persistPick(next);
   }, []);
 
   const value = useMemo<ThemeState>(

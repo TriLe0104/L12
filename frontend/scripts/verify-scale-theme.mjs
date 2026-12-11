@@ -27,6 +27,7 @@ async function shot(theme, viewport, path, file) {
     ({ token, theme: t }) => {
       localStorage.setItem("po_calendar_token", token);
       localStorage.setItem("l12-ui-theme", t);
+      localStorage.setItem("l12-ui-theme-picked", t);
       document.documentElement.setAttribute("data-theme", t);
     },
     { token: access_token, theme },

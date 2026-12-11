@@ -51,7 +51,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" className={`${ui.variable} ${mono.variable}`} data-theme="meow" suppressHydrationWarning>
       <body>
         <Script id="ui-theme-boot" strategy="beforeInteractive">
-          {`try{var t=localStorage.getItem('l12-ui-theme');var el=document.documentElement;if((t==='scc'||t==='meow'||t==='christmas')&&el.getAttribute('data-theme')!==t)el.setAttribute('data-theme',t)}catch(e){}`}
+          {`try{var el=document.documentElement;var picked=localStorage.getItem('l12-ui-theme-picked');var stored=localStorage.getItem('l12-ui-theme');var t=null;if(picked==='scc'||picked==='meow'||picked==='christmas')t=picked;else if(stored==='scc'||stored==='christmas')t=stored;else{var d=new Date();t=(d.getMonth()===11&&d.getDate()>=1&&d.getDate()<=25)?'christmas':'meow'}if(el.getAttribute('data-theme')!==t)el.setAttribute('data-theme',t)}catch(e){}`}
         </Script>
         <ThemeProvider>
           <ClawRevealProvider>

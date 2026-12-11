@@ -303,6 +303,7 @@ for (const theme of ["meow", "scc"]) {
   await page.addInitScript((t) => {
     localStorage.setItem("po_calendar_token", "demo-token");
     localStorage.setItem("l12-ui-theme", t);
+    localStorage.setItem("l12-ui-theme-picked", t);
   }, theme);
 
   await page.goto("http://127.0.0.1:3001/cluster", { waitUntil: "domcontentloaded", timeout: 30000 });
