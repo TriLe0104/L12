@@ -40,6 +40,8 @@ ADDED_COLUMNS: dict[str, dict[str, str]] = {
     },
     "users": {
         "avatar_url": "VARCHAR(1000)",
+        "ui_prefs": "JSON",
+        "loot": "JSON",
     },
     "po_comments": {
         # NULL = project-level chat; 0+ = comments on that part index.
@@ -73,6 +75,7 @@ ADDED_COLUMNS: dict[str, dict[str, str]] = {
     },
     "cluster_health_samples": {
         "nodes": "JSON",
+        "status": "JSON",
     },
 }
 

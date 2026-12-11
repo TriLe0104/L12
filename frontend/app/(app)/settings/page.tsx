@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { FormEvent, useEffect, useRef, useState } from "react";
 
 import { Avatar } from "@/components/Avatar";
@@ -8,6 +9,19 @@ import { canEdit, useAuth } from "@/lib/auth";
 import { useUiTheme, type UiTheme } from "@/lib/ui-theme";
 
 import "./settings.css";
+
+const SantaHatFit = dynamic(
+  () => import("@/components/SantaHatFit").then((mod) => mod.SantaHatFit),
+  {
+    ssr: false,
+    loading: () => (
+      <section className="ui-set-card" aria-label="Mona's closet">
+        <h2>Mona&apos;s closet</h2>
+        <p>Loading the closet…</p>
+      </section>
+    ),
+  },
+);
 
 const OPTIONS: { id: UiTheme; title: string; kicker: string; blurb: string }[] = [
   {
@@ -20,7 +34,13 @@ const OPTIONS: { id: UiTheme; title: string; kicker: string; blurb: string }[] =
     id: "scc",
     title: "Production Mode",
     kicker: "Libra",
-    blurb: "Light SMC-style panels and navy rail. Nav is Cluster, Dynamic Power, Provision, Settings, and Users.",
+    blurb: "Light SMC-style panels and navy rail. Nav is Cluster, Planner, Dynamic Power, Provision, Knowledge, Settings, and Users.",
+  },
+  {
+    id: "christmas",
+    title: "Christmas",
+    kicker: "L12",
+    blurb: "White field and red rail, with green pines, lights, and snow. Same pages as Meow mode.",
   },
 ];
 
@@ -186,6 +206,8 @@ export default function SettingsPage() {
           </button>
         ))}
       </section>
+
+      <SantaHatFit />
 
       <section className="ui-set-card" aria-label="Mona chat photo">
         <h2>Your chat photo</h2>

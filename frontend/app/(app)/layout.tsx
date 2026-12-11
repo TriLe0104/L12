@@ -6,6 +6,8 @@ import { Suspense, useEffect } from "react";
 
 import { Avatar } from "@/components/Avatar";
 import { BrandMark } from "@/components/Brand";
+import { HolidaySnow, PageOrnaments, RailDress, RailForest, RailSnow } from "@/components/HolidayDress";
+import { LootDock } from "@/components/LootDock";
 import { P5Messenger } from "@/components/P5Messenger";
 import { canAdministerPeople, useAuth } from "@/lib/auth";
 import { ensureStageBg } from "@/lib/stageBg";
@@ -13,7 +15,15 @@ import { bounceKvmIframe } from "@/lib/kvmFrame";
 import { useUiTheme } from "@/lib/ui-theme";
 import type { User } from "@/lib/types";
 import "@/app/scc-theme.css";
+import "@/app/christmas-theme.css";
 
+const IconPlan = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <rect x="3" y="3" width="7.5" height="18" rx="1" fill="none" stroke="currentColor" strokeWidth="1.6" />
+    <rect x="13.5" y="3" width="7.5" height="8" rx="1" fill="currentColor" />
+    <rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1" fill="none" stroke="currentColor" strokeWidth="1.6" />
+  </svg>
+);
 const IconCluster = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true">
     <rect x="3" y="3" width="7" height="7" rx="1.2" fill="currentColor" />
@@ -59,6 +69,12 @@ const IconBook = () => (
     <path d="M6 4.5v17.2" fill="none" stroke="currentColor" strokeWidth="1.6" />
   </svg>
 );
+const IconPredict = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M4 16.5 9 11l3 2.5 7-8" fill="none" stroke="currentColor" strokeWidth="1.7" />
+    <path d="M4 19h16" fill="none" stroke="currentColor" strokeWidth="1.6" />
+  </svg>
+);
 const IconGear = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true">
     <circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" strokeWidth="1.7" />
@@ -73,6 +89,8 @@ const IconGear = () => (
 
 const navFor = (user: User | null) => [
   { href: "/cluster", label: "Cluster", icon: <IconCluster /> },
+  { href: "/planner", label: "Planner", icon: <IconPlan /> },
+  { href: "/predict", label: "Prediction", icon: <IconPredict /> },
   { href: "/maxlps", label: "Dynamic Power", icon: <IconLps /> },
   { href: "/network", label: "Network", icon: <IconNet /> },
   { href: "/provision", label: "Provision", icon: <IconProv /> },
@@ -82,7 +100,37 @@ const navFor = (user: User | null) => [
   { href: "/users", label: canAdministerPeople(user) ? "Users" : "Profile", icon: <IconUser /> },
 ];
 
-const SCC_NAV = new Set(["/cluster", "/maxlps", "/provision", "/knowledge", "/settings", "/users"]);
+const SCC_NAV = new Set(["/cluster", "/planner", "/predict", "/maxlps", "/provision", "/knowledge", "/settings", "/users"]);
+
+let devNavTimer = 0;
+
+/** Dev compiles can finish and then drop the client transition. A hard load
+ * is the backup. It waits until that response has actually landed, so a slow
+ * compile is not thrown away and started over. */
+function armDevNav(href: string) {
+  if (process.env.NODE_ENV !== "development") return;
+  window.clearInterval(devNavTimer);
+  const started = performance.now();
+  let doneAt = 0;
+  devNavTimer = window.setInterval(() => {
+    const path = window.location.pathname;
+    if (path === href || path.startsWith(`${href}/`)) {
+      window.clearInterval(devNavTimer);
+      return;
+    }
+    const elapsed = performance.now() - started;
+    const answered = performance.getEntriesByType("resource").some((entry) => {
+      const resource = entry as PerformanceResourceTiming;
+      return resource.name.includes(href) && resource.responseEnd > 0 && resource.startTime >= started - 50;
+    });
+    if (answered && doneAt === 0) doneAt = performance.now();
+    const dropped = doneAt > 0 && performance.now() - doneAt > 900;
+    if (dropped || elapsed > 15000) {
+      window.clearInterval(devNavTimer);
+      window.location.assign(href);
+    }
+  }, 400);
+}
 
 function isSccTheme(theme: string) {
   if (theme === "scc") return true;
@@ -126,6 +174,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="shell">
       <aside className="rail">
+        <RailForest />
+        <RailSnow />
+        <RailDress />
         <div className="brand">
           <BrandMark size={32} />
         </div>
@@ -138,6 +189,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             data-active={pathname.startsWith(item.href)}
             data-scc-hide={SCC_NAV.has(item.href) ? undefined : "true"}
             title={item.label}
+            prefetch={false}
+            onClick={() => armDevNav(item.href)}
           >
             <span className="nav-ico">{item.icon}</span>
             <span className="nav-label">{item.label}</span>
@@ -151,13 +204,18 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             <b>{user.name}</b>
             <small>{user.role}</small>
           </div>
+          <LootDock />
           <button className="icon-btn" onClick={signOut} title="Sign out" aria-label="Sign out">
             ⏻
           </button>
         </div>
       </aside>
 
-      <main className="main">{children}</main>
+      <main className="main">
+        <PageOrnaments />
+        <HolidaySnow />
+        {children}
+      </main>
       <Suspense fallback={null}>
         <P5Messenger />
       </Suspense>

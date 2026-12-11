@@ -2245,7 +2245,7 @@ function GpuInspector({
       }
     };
     void pull();
-    const id = window.setInterval(pull, 400);
+    const id = window.setInterval(pull, 1000);
     return () => {
       stop = true;
       window.clearInterval(id);

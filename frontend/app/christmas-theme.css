@@ -1,0 +1,1809 @@
+/* Christmas — white field, red signal, green accent. Meow and Production stay as they are. */
+html[data-theme="christmas"] {
+  color-scheme: light;
+  --ink: #3a1216;
+  --ink-soft: #5c3034;
+  --steel: #7a5c60;
+  --steel-soft: #a8888c;
+  --paper: #fffafa;
+  --panel: #ffffff;
+  --field-bg: #ffffff;
+  --rule: #f0d5d8;
+  --rule-soft: #f7e8ea;
+  --signal: #c81e2b;
+  --signal-wash: rgba(200, 30, 43, 0.1);
+  --signal-soft: rgba(200, 30, 43, 0.16);
+  --signal-ring: rgba(200, 30, 43, 0.28);
+  --signal-ring-strong: rgba(200, 30, 43, 0.55);
+  --silver: #7a5c60;
+  --go: #0b8457;
+  --tone-blue: #c81e2b;
+  --stop: #9b1b24;
+  --rail-bg: #6e1016;
+  --rail-ink: #fff5f5;
+  --track: #f3e6e8;
+  --track-muted: #f7f1f2;
+  --btn-hover: #fff1f2;
+  --hair: #f0d5d8;
+  --hair-strong: #e7c4c8;
+  --overlay: rgba(255, 255, 255, 0.94);
+  --radius: 8px;
+  --shadow-card: 0 1px 2px rgba(74, 12, 18, 0.06), 0 8px 24px -16px rgba(74, 12, 18, 0.2);
+  --shadow-lift: 0 10px 28px -18px rgba(74, 12, 18, 0.28);
+}
+
+html[data-theme="christmas"] body {
+  color: var(--ink);
+  background-color: var(--paper);
+  background-image: linear-gradient(180deg, #fff8f8 0%, #f7f3f3 100%);
+}
+
+html[data-theme="christmas"] .shell {
+  grid-template-columns: var(--rail-w) minmax(0, 1fr);
+}
+
+html[data-theme="christmas"] .shell:has(.rail:hover),
+html[data-theme="christmas"] .shell:has(.rail:focus-within) {
+  grid-template-columns: var(--rail-open) minmax(0, 1fr);
+}
+
+html[data-theme="christmas"] .rail {
+  color: var(--rail-ink);
+  background: linear-gradient(180deg, #9b1b24 0%, #6e1016 100%);
+  border-right: 0;
+}
+
+html[data-theme="christmas"] .brand-l12 {
+  color: #fff;
+  font-size: 0.92rem;
+  letter-spacing: -0.03em;
+}
+
+html[data-theme="christmas"] .brand-scc-mark {
+  color: #fff;
+  flex: none;
+}
+
+html[data-theme="christmas"] .brand-hero .brand-scc-mark {
+  width: 5.5rem;
+  height: 5.5rem;
+  filter: none;
+}
+
+html[data-theme="christmas"] .nav-link {
+  color: #ffe4e6;
+  border-left-color: transparent;
+  border-radius: 8px;
+}
+
+html[data-theme="christmas"] .nav-link:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  transform: none;
+}
+
+html[data-theme="christmas"] .nav-link[data-active="true"] {
+  background: rgba(255, 255, 255, 0.16);
+  border-left-color: #fff;
+  color: #fff;
+}
+
+html[data-theme="christmas"] .rail-foot {
+  border-top-color: rgba(255, 255, 255, 0.12);
+}
+
+html[data-theme="christmas"] .rail-user b {
+  color: #fff;
+}
+
+html[data-theme="christmas"] .icon-btn {
+  border-color: rgba(255, 255, 255, 0.22);
+  color: #ffe4e6;
+}
+
+html[data-theme="christmas"] .icon-btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+
+html[data-theme="christmas"] .btn:hover:not(:disabled) {
+  background: #fffafa;
+  border-color: #e7d4d6;
+  box-shadow: var(--shadow-card);
+}
+
+html[data-theme="christmas"] .btn-primary:hover:not(:disabled) {
+  background: #9b1b24;
+  border-color: #9b1b24;
+  box-shadow: 0 0 0 3px var(--signal-ring);
+}
+
+html[data-theme="christmas"] .maxlps-page,
+html[data-theme="christmas"] .cluster-app,
+html[data-theme="christmas"] .provision-app,
+html[data-theme="christmas"] .network-app,
+html[data-theme="christmas"] .testing-page,
+html[data-theme="christmas"] .ui-settings {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+html[data-theme="christmas"] .cluster-toolbar,
+html[data-theme="christmas"] .maxlps-head,
+html[data-theme="christmas"] .provision-app .cluster-kicker {
+  color: var(--ink);
+}
+
+html[data-theme="christmas"] .cluster-toolbar,
+html[data-theme="christmas"] .maxlps-loop,
+html[data-theme="christmas"] .maxlps-shelves,
+html[data-theme="christmas"] .maxlps-gpus,
+html[data-theme="christmas"] .maxlps-stats article,
+html[data-theme="christmas"] .maxlps-mix,
+html[data-theme="christmas"] .maxlps-shelf,
+html[data-theme="christmas"] .maxlps-gpu,
+html[data-theme="christmas"] .maxlps-inspect,
+html[data-theme="christmas"] .lps-panel,
+html[data-theme="christmas"] .lps-hud,
+html[data-theme="christmas"] .network-table-wrap,
+html[data-theme="christmas"] .test-cats > *,
+html[data-theme="christmas"] .provision-drawer,
+html[data-theme="christmas"] .provision-pane,
+html[data-theme="christmas"] .theme-dialog {
+  background: var(--panel);
+  color: var(--ink);
+  border-color: var(--rule);
+  box-shadow: var(--shadow-card);
+}
+
+html[data-theme="christmas"] .lps-modes button,
+html[data-theme="christmas"] .lps-modes .maxlps-pxe,
+html[data-theme="christmas"] .lps-hud-modes button {
+  background: #fffafa;
+  color: var(--steel);
+  border-color: var(--rule);
+}
+
+html[data-theme="christmas"] .lps-modes button[data-active="true"],
+html[data-theme="christmas"] .lps-modes .maxlps-pxe[data-active="true"],
+html[data-theme="christmas"] .lps-hud-modes button[data-active="true"] {
+  border-color: var(--signal);
+  color: var(--signal);
+  box-shadow: inset 0 -2px 0 var(--signal);
+  background: #fff1f2;
+}
+
+html[data-theme="christmas"] .maxlps-shelf-bar i[data-k="ps"][data-band="under"],
+html[data-theme="christmas"] .maxlps-mix-bar > i[data-k="used"][data-band="under"] {
+  background: #22c55e;
+}
+
+html[data-theme="christmas"] .login-art {
+  color: #fff5f5;
+  background: linear-gradient(165deg, #9b1b24 0%, #6e1016 62%, #4a0c12 100%);
+}
+
+html[data-theme="christmas"] .login-art::before {
+  background:
+    radial-gradient(30rem 24rem at 32% 30%, rgba(255, 255, 255, 0.16), transparent 64%),
+    radial-gradient(26rem 22rem at 72% 68%, rgba(20, 108, 58, 0.22), transparent 66%);
+}
+
+html[data-theme="christmas"] .login-art::after {
+  background: radial-gradient(120% 92% at 50% 0%, transparent 42%, rgba(8, 36, 86, 0.45) 100%);
+}
+
+html[data-theme="christmas"] .login-form {
+  background: #fff;
+  color: var(--ink);
+}
+
+html[data-theme="christmas"] .brand-hero-mark,
+html[data-theme="christmas"] .brand-hero .brand-scc-mark {
+  width: clamp(5.5rem, 8vh, 9rem);
+  height: clamp(5.5rem, 8vh, 9rem);
+  color: #fff;
+  filter: none;
+}
+
+/* Hole is (159, 158) in the 330×326 cutout. The wrapper only centers that hole
+   on the square mark. The image spins clockwise around the hole, so the ring
+   stays put and paints above the logo. */
+html[data-theme="christmas"] .brand-hero-badge > .brand-hero-mark,
+html[data-theme="christmas"] .brand-badge > img {
+  position: relative;
+  z-index: 1;
+}
+
+html[data-theme="christmas"] .brand-wreath-spin {
+  position: absolute;
+  z-index: 5;
+  left: 50%;
+  top: 50%;
+  width: 156%;
+  height: 156%;
+  transform: translate(-48.18%, -48.47%);
+  pointer-events: none;
+}
+
+html[data-theme="christmas"] .brand-badge .brand-wreath-spin {
+  width: 148%;
+  height: 148%;
+}
+
+html[data-theme="christmas"] .brand-wreath {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  object-fit: fill;
+  transform-origin: 48.18% 48.47%;
+  animation: wreath-spin 28s linear infinite;
+}
+
+@keyframes wreath-spin {
+  to { transform: rotate(360deg); }
+}
+
+html[data-theme="christmas"] .login-art .brand-hero {
+  width: auto;
+  max-width: 100%;
+  align-self: flex-start;
+  gap: clamp(2.65rem, 3.8vh, 3.8rem);
+}
+
+html[data-theme="christmas"] .brand-hero .brand-l12 {
+  font-size: clamp(2.2rem, 6vh, 5.8rem);
+  color: #fff;
+}
+
+html[data-theme="christmas"] .cluster-error {
+  color: #b91c1c;
+}
+
+html[data-theme="christmas"] .provision-kvm-frame,
+html[data-theme="christmas"] .kvm-frame {
+  background: #000;
+  color: #f5f5f5;
+}
+
+html[data-theme="christmas"] .maxlps-gpu-cols button,
+html[data-theme="christmas"] .network-table th,
+html[data-theme="christmas"] .network-table td,
+html[data-theme="christmas"] .maxlps-detail,
+html[data-theme="christmas"] .cluster-kicker {
+  color: var(--ink);
+}
+
+html[data-theme="christmas"] .maxlps-gpu-list,
+html[data-theme="christmas"] .maxlps-shelf-list,
+html[data-theme="christmas"] .cluster-canvas,
+html[data-theme="christmas"] .network-app .network-table-wrap {
+  background: var(--panel);
+}
+
+html[data-theme="christmas"] .fw-desk-stage {
+  background: #e7f3ec;
+}
+
+html[data-theme="christmas"] .maxlps-stats article,
+html[data-theme="christmas"] .lps-hud {
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+}
+
+html[data-theme="christmas"] .gb300-stencil[data-mode="infra"],
+html[data-theme="christmas"] .gb300-stencil[data-mode="compact"],
+html[data-theme="christmas"] .gb300-stencil[data-mode="elev"] {
+  background: transparent;
+  border-color: transparent;
+}
+
+html[data-theme="christmas"] .summary-strip > div,
+html[data-theme="christmas"] .summary-strip > button,
+html[data-theme="christmas"] .health-strip article,
+html[data-theme="christmas"] .gauge,
+html[data-theme="christmas"] .stat-panel,
+html[data-theme="christmas"] .gb300-stencil,
+html[data-theme="christmas"] .net-panel,
+html[data-theme="christmas"] .lps-panel,
+html[data-theme="christmas"] .lps-loop,
+html[data-theme="christmas"] .chart-plot,
+html[data-theme="christmas"] .provision-app .network-table th,
+html[data-theme="christmas"] .inv-group,
+html[data-theme="christmas"] .provision-pane,
+html[data-theme="christmas"] .provision-creds,
+html[data-theme="christmas"] .lps-policy input,
+html[data-theme="christmas"] .maxlps-continuous,
+html[data-theme="christmas"] .cluster-tools .field,
+html[data-theme="christmas"] .cluster-register,
+html[data-theme="christmas"] .cluster-register-form input,
+html[data-theme="christmas"] .cluster-register-form select,
+html[data-theme="christmas"] .cluster-register-form button,
+html[data-theme="christmas"] .cluster-register-modes button,
+html[data-theme="christmas"] .cluster-register header button,
+html[data-theme="christmas"] .cluster-register-racks button,
+html[data-theme="christmas"] .range-bar button,
+html[data-theme="christmas"] .range-custom input[type="datetime-local"] {
+  background: var(--panel);
+  color: var(--ink);
+  border-color: var(--rule);
+  color-scheme: light;
+}
+
+html[data-theme="christmas"] .cluster-register h2,
+html[data-theme="christmas"] .cluster-register header small,
+html[data-theme="christmas"] .cluster-register-form label,
+html[data-theme="christmas"] .cluster-register-note,
+html[data-theme="christmas"] .cluster-register-racks small,
+html[data-theme="christmas"] .telem-sub td,
+html[data-theme="christmas"] .telem-exp,
+html[data-theme="christmas"] .summary-strip span,
+html[data-theme="christmas"] .summary-strip small,
+html[data-theme="christmas"] .health-strip h2,
+html[data-theme="christmas"] .health-strip small,
+html[data-theme="christmas"] .health-strip p,
+html[data-theme="christmas"] .health-strip-meta,
+html[data-theme="christmas"] .gauge h2,
+html[data-theme="christmas"] .stat-panel h2,
+html[data-theme="christmas"] .gb300-stencil-head h2,
+html[data-theme="christmas"] .gb300-stencil-head p,
+html[data-theme="christmas"] .net-panel h2,
+html[data-theme="christmas"] .gauge-foot span,
+html[data-theme="christmas"] .gauge-detail,
+html[data-theme="christmas"] .stat-panel dt,
+html[data-theme="christmas"] .stat-panel small,
+html[data-theme="christmas"] .stat-panel dd,
+html[data-theme="christmas"] .chart-y span,
+html[data-theme="christmas"] .chart-x,
+html[data-theme="christmas"] .range-bar > span,
+html[data-theme="christmas"] .range-bar em,
+html[data-theme="christmas"] .lps-head h2,
+html[data-theme="christmas"] .lps-loop h2,
+html[data-theme="christmas"] .lps-policy p,
+html[data-theme="christmas"] .lps-policy label,
+html[data-theme="christmas"] .lps-field,
+html[data-theme="christmas"] .lps-policy-pct,
+html[data-theme="christmas"] .lps-field-hint,
+html[data-theme="christmas"] .lps-rack-diff,
+html[data-theme="christmas"] .lps-slot small,
+html[data-theme="christmas"] .provision-app .network-count,
+html[data-theme="christmas"] .provision-app .network-table th,
+html[data-theme="christmas"] .provision-empty p,
+html[data-theme="christmas"] .provision-empty span,
+html[data-theme="christmas"] .prov-tree em,
+html[data-theme="christmas"] .inv-group,
+html[data-theme="christmas"] .inv-leaf .prov-name,
+html[data-theme="christmas"] .field-label,
+html[data-theme="christmas"] .cluster-tabs button {
+  color: var(--ink);
+}
+
+html[data-theme="christmas"] .provision-empty span,
+html[data-theme="christmas"] .summary-strip span,
+html[data-theme="christmas"] .gauge-foot span,
+html[data-theme="christmas"] .stat-panel dt,
+html[data-theme="christmas"] .stat-panel small,
+html[data-theme="christmas"] .gb300-stencil-foot dt,
+html[data-theme="christmas"] .gb300-callouts li span,
+html[data-theme="christmas"] .gb300-usage-max,
+html[data-theme="christmas"] .gb300-consider ul,
+html[data-theme="christmas"] .lps-policy p,
+html[data-theme="christmas"] .lps-policy label {
+  color: var(--steel);
+}
+
+html[data-theme="christmas"] .health-strip article[data-status="ok"] { border-left-color: #16a34a; }
+html[data-theme="christmas"] .health-strip article[data-status="warning"] { border-left-color: #d97706; }
+html[data-theme="christmas"] .health-strip article[data-status="critical"] { border-left-color: #dc2626; }
+html[data-theme="christmas"] .health-strip article[data-status="ok"] b { color: #15803d; }
+html[data-theme="christmas"] .health-strip article[data-status="warning"] b { color: #b45309; }
+html[data-theme="christmas"] .health-strip article[data-status="critical"] b { color: #b91c1c; }
+html[data-theme="christmas"] .health-strip article[data-status="unknown"] b { color: var(--ink); }
+
+html[data-theme="christmas"] .stat-panel dd b[data-k="on"],
+html[data-theme="christmas"] .gauge-arc strong,
+html[data-theme="christmas"] .summary-strip b,
+html[data-theme="christmas"] .lps-sum-col b,
+html[data-theme="christmas"] .gb300-stencil-foot dd,
+html[data-theme="christmas"] .gb300-usage strong {
+  color: var(--ink);
+}
+
+html[data-theme="christmas"] .summary-strip[data-k="health"] > div[data-status="ok"] b,
+html[data-theme="christmas"] .summary-strip[data-k="health"] > button[data-status="ok"] b { color: #15803d; }
+html[data-theme="christmas"] .summary-strip[data-k="health"] > div[data-status="warning"] b,
+html[data-theme="christmas"] .summary-strip[data-k="health"] > button[data-status="warning"] b { color: #b45309; }
+html[data-theme="christmas"] .summary-strip[data-k="health"] > div[data-status="critical"] b,
+html[data-theme="christmas"] .summary-strip[data-k="health"] > button[data-status="critical"] b { color: #dc2626; }
+html[data-theme="christmas"] .temp-stats div,
+html[data-theme="christmas"] .temp-analytics .chart-plot {
+  background: #fffafa;
+  border-color: #e7d4d6;
+}
+
+html[data-theme="christmas"] .temp-stats b,
+html[data-theme="christmas"] .temp-chart-head em {
+  color: var(--ink);
+}
+
+html[data-theme="christmas"] .temp-stats b[data-status="ok"] { color: #15803d; }
+html[data-theme="christmas"] .temp-stats b[data-status="warning"] { color: #b45309; }
+html[data-theme="christmas"] .temp-stats b[data-status="critical"] { color: #dc2626; }
+
+html[data-theme="christmas"] .temp-bars line,
+html[data-theme="christmas"] .temp-avg b,
+html[data-theme="christmas"] .temp-heat i[data-empty="true"] {
+  stroke: #e7d4d6;
+  background: #f0e4e6;
+}
+
+html[data-theme="christmas"] .telem-list-table td[data-status="ok"] { color: #15803d; }
+html[data-theme="christmas"] .telem-list-table td[data-status="warning"] { color: #b45309; }
+html[data-theme="christmas"] .telem-list-table td[data-status="critical"] { color: #dc2626; }
+html[data-theme="christmas"] .telem-list-table td[data-status="unknown"],
+html[data-theme="christmas"] .telem-list-table td[data-status="empty"] { color: var(--steel); }
+html[data-theme="christmas"] .telem-list-table td small { color: var(--steel); }
+html[data-theme="christmas"] .cluster-register-racks button[data-danger="true"] { color: #dc2626; border-color: rgba(220, 38, 38, 0.4); }
+html[data-theme="christmas"] .telem-sub-head td { color: var(--steel); }
+html[data-theme="christmas"] .health-cats i[data-status="ok"] { color: #15803d; }
+html[data-theme="christmas"] .health-cats i[data-status="warning"] { color: #b45309; }
+html[data-theme="christmas"] .health-cats i[data-status="critical"] { color: #dc2626; }
+html[data-theme="christmas"] .health-cats i[data-n="0"] { color: var(--steel); }
+html[data-theme="christmas"] .status-line[data-status="warning"] { stroke: #b45309; }
+html[data-theme="christmas"] .pod-node { background: #fff1f2; color: var(--steel); }
+html[data-theme="christmas"] .pod-node em { color: var(--ink); }
+html[data-theme="christmas"] .pod-node[data-status="ok"] { background: rgba(22, 163, 74, 0.12); color: #15803d; }
+html[data-theme="christmas"] .node-telem-dl dt { color: var(--steel); }
+html[data-theme="christmas"] .node-telem-dl dd { color: var(--ink); }
+html[data-theme="christmas"] .node-telem-dl dd[data-status="ok"] { color: #15803d; }
+html[data-theme="christmas"] .node-telem-dl small[data-kind="nic"] { color: var(--ink); }
+html[data-theme="christmas"] .gb300-node-hit:hover,
+html[data-theme="christmas"] .gb300-node-hit:focus-visible {
+  background: var(--signal-wash);
+}
+html[data-theme="christmas"] .gb300-node-hit[data-status="ok"] {
+  background: rgba(22, 163, 74, 0.14);
+  box-shadow: inset 2px 0 0 #16a34a;
+}
+html[data-theme="christmas"] .gb300-node-hit[data-status="ok"][data-on="true"] {
+  box-shadow: inset 2px 0 0 #16a34a, inset 0 0 0 1px var(--signal);
+}
+html[data-theme="christmas"] .pod-node[data-status="warning"] {
+  background: rgba(180, 83, 9, 0.12);
+  color: #b45309;
+}
+html[data-theme="christmas"] .pod-node[data-status="critical"] {
+  background: rgba(220, 38, 38, 0.12);
+  color: #dc2626;
+}
+html[data-theme="christmas"] .pod-node[data-on="true"] {
+  box-shadow: inset 0 0 0 1px var(--signal);
+}
+
+html[data-theme="christmas"] .gb300-usage-track {
+  background: rgba(0, 0, 0, 0.05);
+  border-color: var(--rule);
+}
+
+html[data-theme="christmas"] .gb300-consider {
+  background: color-mix(in srgb, var(--signal) 12%, transparent);
+  border-color: color-mix(in srgb, var(--signal) 35%, transparent);
+}
+
+html[data-theme="christmas"] .cluster-tabs button[data-active="true"] {
+  color: var(--signal);
+  border-bottom-color: var(--signal);
+}
+
+html[data-theme="christmas"] .range-bar button[data-active="true"] {
+  background: #fff1f2;
+  border-color: var(--signal);
+  color: var(--signal);
+  box-shadow: inset 0 -2px 0 var(--signal);
+}
+
+html[data-theme="christmas"] .gauge-track {
+  stroke: #f3e6e8;
+}
+
+html[data-theme="christmas"] .gauge-used {
+  stroke: #d0121c;
+}
+
+html[data-theme="christmas"] .net-grid {
+  stroke: #f3e6e8;
+}
+
+html[data-theme="christmas"] .net-tick {
+  fill: var(--steel);
+}
+
+html[data-theme="christmas"] .net-line-tx {
+  stroke: #d0121c;
+}
+
+html[data-theme="christmas"] .net-fill-tx {
+  fill: rgba(208, 18, 28, 0.16);
+}
+
+html[data-theme="christmas"] .net-line-rx {
+  stroke: #0b8457;
+}
+
+html[data-theme="christmas"] .net-fill-rx {
+  fill: rgba(15, 118, 110, 0.12);
+}
+
+html[data-theme="christmas"] .disk-line-w {
+  stroke: var(--steel);
+}
+
+html[data-theme="christmas"] .lps-stack {
+  background: #f7f3f3;
+  border-color: var(--rule);
+}
+
+html[data-theme="christmas"] .lps-policy-mark {
+  border-top-color: #7a5c60;
+}
+
+html[data-theme="christmas"] .lps-stack[data-denied="true"] {
+  background: repeating-linear-gradient(-45deg, #fff7f7, #fff7f7 6px, #f0e4e6 6px, #f0e4e6 12px);
+  color: var(--steel);
+}
+
+html[data-theme="christmas"] .provision-app .network-table th,
+html[data-theme="christmas"] .inv-group,
+html[data-theme="christmas"] .inv-parent {
+  background: #f7f3f3 !important;
+  color: var(--ink) !important;
+}
+
+html[data-theme="christmas"] .inv-parent:hover,
+html[data-theme="christmas"] .inv-group:hover {
+  background: #dbe7f4 !important;
+}
+
+html[data-theme="christmas"] .inv-parent td,
+html[data-theme="christmas"] .inv-group td,
+html[data-theme="christmas"] .inv-parent em,
+html[data-theme="christmas"] .inv-grand {
+  color: var(--ink) !important;
+}
+
+html[data-theme="christmas"] .provision-app .network-table td {
+  color: var(--ink);
+  border-bottom-color: var(--rule);
+}
+
+html[data-theme="christmas"] .provision-empty p {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+html[data-theme="christmas"] .lps-tip {
+  background: #fff;
+  border-color: var(--rule);
+  color: var(--ink);
+  box-shadow: var(--shadow-lift);
+}
+
+html[data-theme="christmas"] .lps-panel[data-active="true"] {
+  border-color: var(--signal);
+}
+
+html[data-theme="christmas"] .maxlps-mix-bar,
+html[data-theme="christmas"] .maxlps-shelf-bar,
+html[data-theme="christmas"] .maxlps-meter {
+  background: #f0e4e6 !important;
+}
+
+html[data-theme="christmas"] .maxlps-mix-bar i[data-k="free"] {
+  background: #e7d4d6 !important;
+  box-shadow: none;
+}
+
+html[data-theme="christmas"] .maxlps-place-slot {
+  background: #fffafa !important;
+}
+
+html[data-theme="christmas"] .maxlps-place-slot[data-place="1"] {
+  background: linear-gradient(90deg, rgba(232, 176, 72, 0.22), #fffafa 42%) !important;
+}
+
+html[data-theme="christmas"] .maxlps-place-slot[data-place="2"] {
+  background: linear-gradient(90deg, rgba(148, 163, 184, 0.22), #fffafa 38%) !important;
+}
+
+html[data-theme="christmas"] .maxlps-place-slot[data-place="3"] {
+  background: linear-gradient(90deg, rgba(180, 83, 9, 0.18), #fffafa 38%) !important;
+}
+
+html[data-theme="christmas"] .maxlps-rack-block,
+html[data-theme="christmas"] .maxlps-shelf,
+html[data-theme="christmas"] .maxlps-ps {
+  background: #fffafa !important;
+  color: var(--ink) !important;
+}
+
+html[data-theme="christmas"] .maxlps-shelf:hover,
+html[data-theme="christmas"] .maxlps-rack-block:hover > .maxlps-shelf {
+  border-color: var(--rule);
+}
+
+html[data-theme="christmas"] .maxlps-shelf[data-active="true"],
+html[data-theme="christmas"] .maxlps-gpu[data-active="true"] {
+  background: #fff1f2 !important;
+  box-shadow: inset 0 0 0 1px var(--signal);
+}
+
+html[data-theme="christmas"] .maxlps-gpu {
+  color: var(--ink) !important;
+}
+
+html[data-theme="christmas"] .maxlps-gpu:hover {
+  background: #fff7f7;
+}
+
+html[data-theme="christmas"] .maxlps-shelf[data-band="down"] {
+  border-color: #dc2626 !important;
+  background: #fef2f2 !important;
+}
+
+html[data-theme="christmas"] .maxlps-shelf-bar[data-band="down"] {
+  background: #fecaca !important;
+  box-shadow: inset 0 0 0 1px #dc2626;
+}
+
+html[data-theme="christmas"] .maxlps-shelf[data-band="down"] .maxlps-shelf-id,
+html[data-theme="christmas"] .maxlps-shelf[data-band="down"] .maxlps-shelf-kw,
+html[data-theme="christmas"] .maxlps-ps[data-down="true"] .maxlps-shelf-id,
+html[data-theme="christmas"] .maxlps-ps[data-down="true"] .maxlps-shelf-kw {
+  color: #dc2626 !important;
+}
+
+html[data-theme="christmas"] .maxlps-ps[data-down="true"] {
+  background: #fef2f2 !important;
+}
+
+html[data-theme="christmas"] .maxlps-ps .maxlps-shelf-id,
+html[data-theme="christmas"] .maxlps-shelf-kw,
+html[data-theme="christmas"] .maxlps-rank-slot,
+html[data-theme="christmas"] .maxlps-delta,
+html[data-theme="christmas"] .maxlps-gpu-empty,
+html[data-theme="christmas"] .maxlps-gpu-empty p,
+html[data-theme="christmas"] .maxlps-hint,
+html[data-theme="christmas"] .maxlps-inspect h2,
+html[data-theme="christmas"] .maxlps-inspect-rank,
+html[data-theme="christmas"] .maxlps-detail dt,
+html[data-theme="christmas"] .maxlps-loop .lps-field-hint {
+  color: var(--ink) !important;
+}
+
+html[data-theme="christmas"] .maxlps-detail-curve {
+  background: #fffafa !important;
+  border: 1px solid #e7d4d6;
+}
+
+html[data-theme="christmas"] .maxlps-spark polyline {
+  stroke-width: 2;
+}
+
+html[data-theme="christmas"] .maxlps-spark polyline[data-k="gpu"] {
+  stroke: #c81e2b;
+}
+
+html[data-theme="christmas"] .maxlps-spark polyline[data-k="gpuallow"] {
+  stroke: #b45309;
+  stroke-width: 1.6;
+}
+
+html[data-theme="christmas"] .maxlps-spark polyline[data-k="cap"] {
+  stroke: #6e1016;
+  stroke-width: 1.6;
+}
+
+html[data-theme="christmas"] .maxlps-spark polyline[data-k="allow"] {
+  stroke: #6d4c50;
+  stroke-width: 1.4;
+}
+
+html[data-theme="christmas"] .maxlps-spark polyline[data-k="oh"] {
+  stroke: #9a3412;
+}
+
+html[data-theme="christmas"] .maxlps-spark polyline[data-k="shelf"] {
+  stroke: #15803d;
+  stroke-width: 2;
+}
+
+html[data-theme="christmas"] .maxlps-spark-mini polyline {
+  stroke: #15803d;
+  stroke-width: 1.8;
+}
+
+html[data-theme="christmas"] .maxlps-spark-mini line[data-k="min"] {
+  stroke: #b45309;
+}
+
+html[data-theme="christmas"] .maxlps-spark-mini line[data-k="max"] {
+  stroke: #5c3a3e;
+}
+
+html[data-theme="christmas"] .maxlps-spark-mini line[data-k="cap"] {
+  stroke: #c81e2b;
+  stroke-width: 1.3;
+}
+
+html[data-theme="christmas"] .maxlps-detail-curve polyline[data-k="used"] {
+  stroke: #15803d;
+  stroke-width: 2.2;
+}
+
+html[data-theme="christmas"] .maxlps-detail-curve polyline[data-k="capline"],
+html[data-theme="christmas"] .maxlps-detail-curve line[data-k="cap"] {
+  stroke: #c81e2b;
+  stroke-width: 1.5;
+}
+
+html[data-theme="christmas"] .maxlps-detail-curve polygon[data-k="fill"] {
+  fill: rgba(22, 163, 74, 0.2);
+}
+
+html[data-theme="christmas"] .maxlps-detail-curve line[data-k="min"] {
+  stroke: #b45309;
+}
+
+html[data-theme="christmas"] .maxlps-detail-curve line[data-k="max"] {
+  stroke: #5c3a3e;
+}
+
+html[data-theme="christmas"] .maxlps-detail-curve line[data-k="axis"] {
+  stroke: #a8888c;
+}
+
+html[data-theme="christmas"] .maxlps-detail-curve circle[data-k="now"] {
+  fill: #15803d;
+  stroke: #ffffff;
+}
+
+html[data-theme="christmas"] .maxlps-detail-curve text {
+  fill: #5c3a3e;
+}
+
+html[data-theme="christmas"] .maxlps-hist .chart-plot,
+html[data-theme="christmas"] .maxlps-hist-empty {
+  background: #fffafa !important;
+  border-color: #e7d4d6;
+}
+
+html[data-theme="christmas"] .maxlps-hist h3,
+html[data-theme="christmas"] .maxlps-hist-empty {
+  color: var(--ink) !important;
+}
+
+html[data-theme="christmas"] .maxlps-watt-history polyline {
+  stroke: #15803d;
+  stroke-width: 2.2;
+}
+
+html[data-theme="christmas"] .maxlps-watt-history polygon {
+  fill: rgba(22, 163, 74, 0.2);
+}
+
+html[data-theme="christmas"] .maxlps-watt-history line {
+  stroke: #e7d4d6;
+}
+
+html[data-theme="christmas"] .ramp-chart svg {
+  background: #fffafa;
+  border: 1px solid #a8888c;
+}
+
+html[data-theme="christmas"] .ramp-chart line {
+  stroke: #7a5c60;
+  stroke-width: 1.2;
+}
+
+html[data-theme="christmas"] .ramp-chart line[data-k="aim"] {
+  stroke: #2a1012;
+  stroke-width: 1.3;
+}
+
+html[data-theme="christmas"] .ramp-chart path {
+  stroke-width: 2.4;
+}
+
+html[data-theme="christmas"] .ramp-chart path[data-k="up"] {
+  stroke: #c2410c;
+}
+
+html[data-theme="christmas"] .ramp-chart path[data-k="down"] {
+  stroke: #15803d;
+}
+
+html[data-theme="christmas"] .ramp-chart text {
+  fill: #3a1216;
+  font-size: 9px;
+}
+
+html[data-theme="christmas"] .ramp-row b {
+  color: #c2410c;
+}
+
+html[data-theme="christmas"] .ramp-row[data-k="down"] b {
+  color: #15803d;
+}
+
+html[data-theme="christmas"] .maxlps-loop .ramp-row input[type="range"] {
+  accent-color: #c2410c;
+}
+
+html[data-theme="christmas"] .maxlps-loop .ramp-row[data-k="down"] input[type="range"] {
+  accent-color: #15803d;
+}
+
+html[data-theme="christmas"] .maxlps-gpu-cols button {
+  color: var(--steel);
+}
+
+html[data-theme="christmas"] .gauge-foot,
+html[data-theme="christmas"] .provision-col,
+html[data-theme="christmas"] .provision-pane {
+  border-color: var(--rule);
+}
+
+html[data-theme="christmas"] .pod-board {
+  --pod-fill: #c98512;
+  --pod-track: var(--track);
+}
+
+html[data-theme="christmas"] .pod-infra,
+html[data-theme="christmas"] .pod-card,
+html[data-theme="christmas"] .pod-board-live,
+html[data-theme="christmas"] .pod-tabs button,
+html[data-theme="christmas"] .pod-view-toggle button {
+  background: var(--panel);
+  border-color: var(--rule);
+  color: var(--ink);
+}
+
+html[data-theme="christmas"] .pod-infra-head h2,
+html[data-theme="christmas"] .pod-tabs button,
+html[data-theme="christmas"] .pod-view-toggle button {
+  color: var(--steel);
+}
+
+html[data-theme="christmas"] .pod-card h3,
+html[data-theme="christmas"] .pod-card-sum b,
+html[data-theme="christmas"] .pod-rack > b {
+  color: var(--ink);
+}
+
+html[data-theme="christmas"] .pod-card header small,
+html[data-theme="christmas"] .pod-card footer,
+html[data-theme="christmas"] .pod-rack-id,
+html[data-theme="christmas"] .pod-rack-ghost {
+  color: var(--steel);
+}
+
+html[data-theme="christmas"] .pod-tabs button[data-on="true"],
+html[data-theme="christmas"] .pod-view-toggle button[data-on="true"] {
+  border-color: var(--signal);
+  color: var(--ink);
+  box-shadow: inset 0 -2px 0 var(--signal);
+}
+
+html[data-theme="christmas"] .pod-board-live[data-on="true"] {
+  color: #15803d;
+  border-color: rgba(21, 128, 61, 0.28);
+}
+
+html[data-theme="christmas"] .pod-rack-bar,
+html[data-theme="christmas"] .pod-rack-devices {
+  background: var(--track);
+  border-color: var(--rule);
+}
+
+html[data-theme="christmas"] .pod-rack-bar span {
+  color: var(--steel);
+}
+
+html[data-theme="christmas"] .gauge-foot b,
+html[data-theme="christmas"] .gauge-arc strong,
+html[data-theme="christmas"] .stat-panel dd,
+html[data-theme="christmas"] .stat-panel dd b {
+  color: var(--ink);
+}
+
+html[data-theme="christmas"] .maxlps-stats article[data-free="ok"] b {
+  color: #15803d;
+}
+
+html[data-theme="christmas"] .maxlps-stats article[data-free="over"] b,
+html[data-theme="christmas"] .maxlps-stats article[data-lead="true"] b {
+  color: #b45309;
+}
+
+html[data-theme="christmas"] .maxlps-stats article[data-free="over"] b {
+  color: #dc2626;
+}
+
+html[data-theme="christmas"] .cluster-app .network-table-wrap,
+html[data-theme="christmas"] .rack-board,
+html[data-theme="christmas"] .rack-board-table,
+html[data-theme="christmas"] .rack-drop td,
+html[data-theme="christmas"] .node-drop,
+html[data-theme="christmas"] .rack-panel,
+html[data-theme="christmas"] .cluster-floor,
+html[data-theme="christmas"] .lps-hud {
+  background: var(--panel);
+  color: var(--ink);
+  border-color: var(--rule);
+}
+
+html[data-theme="christmas"] .rack-board .inv-row[data-sel="true"] {
+  background: var(--signal-wash);
+}
+
+html[data-theme="christmas"] .rack-caret,
+html[data-theme="christmas"] .node-meta dt,
+html[data-theme="christmas"] .node-meta span,
+html[data-theme="christmas"] .rack-panel-title span {
+  color: var(--steel);
+}
+
+html[data-theme="christmas"] .node-meta dd,
+html[data-theme="christmas"] .cluster-app .network-table th,
+html[data-theme="christmas"] .cluster-app .network-table td {
+  color: var(--ink);
+}
+
+html[data-theme="christmas"] .rack-panel {
+  border-left-color: var(--rule);
+}
+
+html[data-theme="christmas"] .rack-panel-head,
+html[data-theme="christmas"] .rack-panel-head .icon-btn {
+  color: var(--ink);
+  border-color: var(--rule);
+}
+
+html[data-theme="christmas"] .rack-panel-title strong,
+html[data-theme="christmas"] .rack-name-field {
+  color: var(--signal);
+}
+
+html[data-theme="christmas"] .lps-hud strong,
+html[data-theme="christmas"] .lps-hud-kicker {
+  color: var(--ink);
+}
+
+html[data-theme="christmas"] .cluster-canvas-pending {
+  color: var(--steel);
+  background: var(--paper);
+}
+
+html[data-theme="christmas"] .zoom-hud,
+html[data-theme="christmas"] .net-legend-3d,
+html[data-theme="christmas"] .bulk-bar {
+  background: rgba(255, 255, 255, 0.94);
+  color: var(--ink);
+  border-color: var(--rule);
+  box-shadow: var(--shadow-card);
+}
+
+html[data-theme="christmas"] .zoom-hud-kicker {
+  color: var(--signal);
+}
+
+html[data-theme="christmas"] .zoom-hud-sub,
+html[data-theme="christmas"] .zoom-hud dt,
+html[data-theme="christmas"] .zoom-hud-hint {
+  color: var(--steel);
+}
+
+html[data-theme="christmas"] .zoom-hud strong,
+html[data-theme="christmas"] .zoom-hud dd,
+html[data-theme="christmas"] .bulk-bar b {
+  color: var(--ink);
+}
+
+html[data-theme="christmas"] .bulk-bar span {
+  color: var(--steel);
+}
+
+html[data-theme="christmas"] .net-legend-3d {
+  color: var(--steel);
+}
+
+html[data-theme="christmas"] .net-legend-3d i {
+  background: #fff1f2;
+  border-color: var(--signal);
+}
+
+html[data-theme="christmas"] .net-legend-3d i[data-k="leaf"] {
+  border-color: #a8888c;
+}
+
+html[data-theme="christmas"] .net-legend-3d i[data-k="up"] {
+  background: var(--signal);
+  border: 0;
+}
+
+html[data-theme="christmas"] .net-legend-3d i[data-k="dn"] {
+  background: #7a5c60;
+  border: 0;
+}
+
+html[data-theme="christmas"] .net-legend-3d i[data-k="used"] {
+  background: var(--go);
+  border-color: var(--go);
+}
+
+html[data-theme="christmas"] .net-legend-3d i[data-k="spare"] {
+  background: #e7d4d6;
+  border-color: #a8888c;
+}
+
+html[data-theme="christmas"] .theme-dialog-body .field {
+  background: var(--field-bg);
+  color: var(--ink);
+  border: 1px solid var(--rule);
+}
+
+html[data-theme="christmas"] .theme-dialog-body label,
+html[data-theme="christmas"] .theme-dialog-hint,
+html[data-theme="christmas"] .theme-dialog-body p,
+html[data-theme="christmas"] .theme-dialog-body .widget-meta {
+  color: var(--steel);
+}
+
+html[data-theme="christmas"] .theme-dialog-body p b {
+  color: var(--ink);
+}
+
+html[data-theme="christmas"] .maxlps-inv-tabs button,
+html[data-theme="christmas"] .rack-panel-tabs button,
+html[data-theme="christmas"] .cluster-tabs button {
+  color: var(--steel);
+}
+
+html[data-theme="christmas"] .maxlps-inv-tabs button[data-on="true"],
+html[data-theme="christmas"] .rack-panel-tabs button[data-active="true"],
+html[data-theme="christmas"] .cluster-tabs button[data-active="true"] {
+  color: var(--signal);
+  border-bottom-color: var(--signal);
+}
+
+html[data-theme="christmas"] .cluster-tools .field,
+html[data-theme="christmas"] .cluster-tools .btn,
+html[data-theme="christmas"] .usage-meter-label b,
+html[data-theme="christmas"] .rack-panel-head .icon-btn {
+  color: var(--ink);
+  border-color: var(--rule);
+}
+
+html[data-theme="christmas"] .test-cats span,
+html[data-theme="christmas"] .test-card span,
+html[data-theme="christmas"] .sanity-table .muted,
+html[data-theme="christmas"] .report-xlsx-note {
+  color: var(--steel);
+}
+
+@media (max-width: 780px) {
+  html[data-theme="christmas"] .shell,
+  html[data-theme="christmas"] .shell:has(.rail:hover),
+  html[data-theme="christmas"] .shell:has(.rail:focus-within) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 2.75rem auto minmax(0, 1fr);
+  }
+
+  html[data-theme="christmas"] .rail {
+    flex-direction: row;
+    height: auto;
+    overflow-x: auto;
+    border-right: 0;
+  }
+
+  html[data-theme="christmas"] .nav-label,
+  html[data-theme="christmas"] .brand-word,
+  html[data-theme="christmas"] .rail-user {
+    display: none;
+  }
+
+  html[data-theme="christmas"] .nav-link {
+    border-radius: 8px;
+    border-left: 0;
+  }
+}
+
+html[data-theme="christmas"] body {
+  color: var(--ink);
+  background-color: var(--paper);
+  background-image:
+    radial-gradient(42rem 28rem at 100% -10%, rgba(200, 30, 43, 0.08), transparent 62%),
+    radial-gradient(36rem 24rem at 0% 0%, rgba(11, 132, 87, 0.08), transparent 64%),
+    linear-gradient(180deg, #fff 0%, #fff6f6 55%, #f3faf6 100%);
+}
+
+html[data-theme="christmas"] .rail {
+  color: #fff;
+  background: linear-gradient(180deg, #9b1b24 0%, #6e1016 58%, #4a0c12 100%);
+  border-right: 0;
+}
+
+html[data-theme="christmas"] .nav-link {
+  color: #fff5f5;
+}
+
+html[data-theme="christmas"] .brand-app {
+  display: none;
+}
+
+html[data-theme="christmas"] .nav-link[data-scc-hide="true"] {
+  display: flex;
+}
+
+html[data-theme="christmas"] .brand,
+html[data-theme="christmas"] .nav-link,
+html[data-theme="christmas"] .rail-foot {
+  position: relative;
+  z-index: 1;
+}
+
+html[data-theme="christmas"] .login {
+  position: relative;
+}
+
+html[data-theme="christmas"] .login-art {
+  z-index: 1;
+  color: #fff;
+  background: #6e1016;
+  justify-content: flex-end;
+}
+
+html[data-theme="christmas"] .login-art::before,
+html[data-theme="christmas"] .login-art::after {
+  display: none;
+}
+
+html[data-theme="christmas"] .login-form {
+  z-index: 1;
+  position: relative;
+  overflow: hidden;
+  color: #5c3a3e;
+  background:
+    radial-gradient(26rem 16rem at 70% 112%, rgba(155, 27, 36, 0.08), transparent 62%),
+    linear-gradient(180deg, #f6f1f1 0%, #efe6e6 100%);
+}
+
+html[data-theme="christmas"] .login-form h2 {
+  color: #4a2428;
+  letter-spacing: -0.03em;
+}
+
+html[data-theme="christmas"] .login-form label,
+html[data-theme="christmas"] .login-form .hint {
+  color: #9a8084;
+}
+
+html[data-theme="christmas"] .login-form .field {
+  background: rgba(255, 250, 250, 0.55);
+  border-color: #e4d4d6;
+  color: #3a1216;
+}
+
+html[data-theme="christmas"] .login-form .btn-primary {
+  background: #8f2430;
+  border-color: #8f2430;
+}
+
+html[data-theme="christmas"] .login-art > :not(.login-xmas):not(.login-scene),
+html[data-theme="christmas"] .login-form > :not(.login-pines):not(.login-sprig) {
+  position: relative;
+  z-index: 3;
+}
+
+html[data-theme="christmas"] .cluster-canvas,
+html[data-theme="christmas"] .fw-desk-stage {
+  background: #e7f3ec;
+}
+
+html[data-theme="christmas"][data-stage-bg="void"] .cluster-canvas,
+html[data-theme="christmas"][data-stage-bg="void"] .fw-desk-stage {
+  background: #070707;
+}
+
+html[data-theme="christmas"][data-stage-bg="datacenter"] .cluster-canvas,
+html[data-theme="christmas"][data-stage-bg="datacenter"] .fw-desk-stage {
+  background: #0c1218;
+}
+
+html[data-theme="christmas"] .stage-bg,
+html[data-theme="christmas"] .floor-live a,
+html[data-theme="christmas"] .fw-desk-picks button,
+html[data-theme="christmas"] .fw-version-card,
+html[data-theme="christmas"] .fw-parts,
+html[data-theme="christmas"] .fw-bay,
+html[data-theme="christmas"] .test-jobs,
+html[data-theme="christmas"] .pod-summary {
+  background: rgba(255, 255, 255, 0.94);
+  color: var(--ink);
+  border-color: var(--rule);
+}
+
+html[data-theme="christmas"] .floor-live a {
+  border-color: #1f8a4c;
+  color: #9b1b24;
+}
+
+html[data-theme="christmas"] .stage-bg select,
+html[data-theme="christmas"] .fw-version select,
+html[data-theme="christmas"] .fw-slots select {
+  background: #fff;
+  color: var(--ink);
+  border-color: var(--rule);
+}
+
+html[data-theme="christmas"] .fw-desk-hint,
+html[data-theme="christmas"] .fw-version > span,
+html[data-theme="christmas"] .test-jobs header span,
+html[data-theme="christmas"] .test-jobs-kicker,
+html[data-theme="christmas"] .test-job em {
+  color: var(--steel);
+}
+
+html[data-theme="christmas"] .fw-bay {
+  border-color: #1f8a4c;
+}
+
+html[data-theme="christmas"] .knowledge-search,
+html[data-theme="christmas"] .knowledge-grid nav button,
+html[data-theme="christmas"] .knowledge-body pre,
+html[data-theme="christmas"] .test-log,
+html[data-theme="christmas"] .report-preview-text,
+html[data-theme="christmas"] .test-jobs pre,
+html[data-theme="christmas"] .sanity-live td,
+html[data-theme="christmas"] .test-log-detail td {
+  background: #f4faf6;
+  color: var(--ink);
+  border-color: var(--rule);
+}
+
+html[data-theme="christmas"] .knowledge-grid nav button[data-active="true"] {
+  border-color: #c81e2b;
+  box-shadow: inset 3px 0 0 #0b8457;
+}
+
+html[data-theme="christmas"] .knowledge-body th,
+html[data-theme="christmas"] .knowledge-body td {
+  border-bottom-color: var(--rule);
+}
+
+html[data-theme="christmas"] .knowledge-body [data-hit="true"] {
+  background: rgba(200, 30, 43, 0.12);
+  box-shadow: inset 3px 0 0 #c81e2b;
+}
+
+html[data-theme="christmas"] .ramp-chart svg {
+  background: #fff5f6;
+  border-color: var(--rule);
+}
+
+html[data-theme="christmas"] .ramp-chart line {
+  stroke: rgba(155, 27, 36, 0.2);
+}
+
+html[data-theme="christmas"] .p5-fab {
+  border-color: #146c3a;
+  box-shadow: 4px 5px 0 #9b1b24;
+}
+
+.xmas-lights,
+.login-lights,
+.rail-forest,
+.xmas-snow,
+.rail-snow,
+.login-xmas,
+.login-pines,
+.login-scene,
+.login-sprig,
+.page-ornaments,
+.rail-dress {
+  display: none;
+}
+
+html[data-theme="christmas"] .xmas-lights {
+  display: block;
+  position: fixed;
+  z-index: 5;
+  top: 0;
+  right: 0;
+  left: var(--rail-w);
+  height: 4.8rem;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+html[data-theme="christmas"] .xmas-lights svg,
+html[data-theme="christmas"] .login-lights svg {
+  display: block;
+  width: 100%;
+  height: 4.8rem;
+  transform-origin: 50% 0;
+  animation: xmas-sway 5.5s ease-in-out infinite;
+}
+
+html[data-theme="christmas"] .xmas-snow {
+  display: block;
+  position: fixed;
+  z-index: 4;
+  inset: 0;
+  left: var(--rail-w);
+  overflow: hidden;
+  pointer-events: none;
+}
+
+html[data-theme="christmas"] .rail-snow {
+  display: block;
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+html[data-theme="christmas"] .rail-forest {
+  display: block;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 4.2rem;
+  z-index: 0;
+  height: 15rem;
+  overflow: hidden;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.45) 24%, #000 52%);
+  mask-image: linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.45) 24%, #000 52%);
+}
+
+.rail-forest svg,
+.login-pines svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+html[data-theme="christmas"] .login-lights {
+  display: block;
+  position: absolute;
+  z-index: 5;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: auto;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+html[data-theme="christmas"] .login-lights svg {
+  height: auto;
+  max-width: none;
+  aspect-ratio: 1600 / 128;
+}
+
+html[data-theme="christmas"] .login-scene {
+  display: block;
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  container-type: size;
+  pointer-events: none;
+  background:
+    radial-gradient(32rem 24rem at 16% 22%, rgba(255, 255, 255, 0.07), transparent 64%),
+    linear-gradient(165deg, #8e1c26 0%, #5e1219 54%, #3a0c11 100%);
+}
+
+html[data-theme="christmas"] .login-sprig svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* The still is a portrait. Size it off the panel so the rack stays whole:
+   at least as tall as the panel, wide enough to cover when that still fits,
+   and never so tall that the header slides under the cord or the feet leave the frame.
+   0.153 and 0.807 are the rack header and the feet in the 864×1152 still. */
+html[data-theme="christmas"] .login-scene img {
+  display: block;
+  position: absolute;
+  right: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  object-fit: cover;
+  object-position: 72% 46%;
+}
+
+@supports (width: 1cqh) {
+  html[data-theme="christmas"] .login-scene img {
+    --scene-limit: calc((100cqh - 0.066 * 100vw - 2.7rem) / 0.654);
+    --scene-h: clamp(100cqh, 133.333cqw, var(--scene-limit));
+    top: calc(0.066 * 100vw + 1.35rem - 0.153 * var(--scene-h));
+    width: calc(var(--scene-h) * 0.75);
+    height: var(--scene-h);
+    object-fit: fill;
+  }
+}
+
+@container (min-aspect-ratio: 1 / 1) {
+  html[data-theme="christmas"] .login-scene img {
+    -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 14%);
+    mask-image: linear-gradient(90deg, transparent 0%, #000 14%);
+  }
+}
+
+html[data-theme="christmas"] .login-scene::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, rgba(74, 12, 18, 0.28), transparent 18% 88%, rgba(255, 250, 250, 0.42)),
+    linear-gradient(180deg, rgba(74, 12, 18, 0.5), transparent 16% 68%, rgba(74, 12, 18, 0.5));
+  pointer-events: none;
+}
+
+html[data-theme="christmas"] .login-art .brand-l12 {
+  text-shadow: 0 2px 16px rgba(74, 12, 18, 0.55);
+}
+
+html[data-theme="christmas"] .login-sprig {
+  display: block;
+  position: absolute;
+  top: 0.8rem;
+  right: 0.9rem;
+  z-index: 1;
+  width: 4.6rem;
+  height: 3.6rem;
+  pointer-events: none;
+}
+
+html[data-theme="christmas"] .page-ornaments {
+  display: block;
+  position: fixed;
+  z-index: 5;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: var(--rail-w);
+  pointer-events: none;
+}
+
+html[data-theme="christmas"] .page-swag {
+  position: absolute;
+  top: 0.62rem;
+  left: 0;
+  right: 0;
+  height: 1.35rem;
+}
+
+html[data-theme="christmas"] .page-swag svg,
+html[data-theme="christmas"] .page-edge svg,
+html[data-theme="christmas"] .rail-baubles svg {
+  filter: drop-shadow(0 0 1px #9b1b24);
+}
+
+html[data-theme="christmas"] .page-swag svg {
+  position: absolute;
+  top: 0;
+  width: 1.35rem;
+  height: 1.35rem;
+}
+
+html[data-theme="christmas"] .page-edge {
+  position: absolute;
+  top: 2.2rem;
+  right: 0.15rem;
+  bottom: 6.5rem;
+  width: 1.35rem;
+}
+
+html[data-theme="christmas"] .page-edge svg {
+  position: absolute;
+  right: 0;
+  width: 1.35rem;
+  height: 1.35rem;
+}
+
+html[data-theme="christmas"] .rail-dress {
+  display: block;
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+html[data-theme="christmas"] .p5-fab-x {
+  z-index: 4;
+}
+
+html[data-theme="christmas"] .rail-baubles {
+  position: absolute;
+  left: 50%;
+  bottom: 19rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  width: 1.7rem;
+  height: 8rem;
+  transform: translateX(-50%);
+}
+
+html[data-theme="christmas"] .rail-baubles svg {
+  width: 1.35rem;
+  height: 1.35rem;
+  flex: none;
+}
+
+html[data-theme="christmas"] .rail:hover .rail-baubles,
+html[data-theme="christmas"] .rail:focus-within .rail-baubles {
+  top: 0.62rem;
+  right: 0.45rem;
+  bottom: auto;
+  left: 3.2rem;
+  width: auto;
+  height: 1.35rem;
+  transform: none;
+  flex-direction: row;
+  justify-content: flex-end;
+  gap: 0.4rem;
+}
+
+html[data-theme="christmas"] .login-xmas {
+  display: block;
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+html[data-theme="christmas"] .login-sprig {
+  display: none;
+}
+
+html[data-theme="christmas"] .login-pines {
+  display: block;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 0;
+  height: 13rem;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0.72;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.35) 28%, #000 70%);
+  mask-image: linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.35) 28%, #000 70%);
+}
+
+/* A wide form column would slice-zoom the trees. Keep their own shape past a laptop width. */
+@media (min-width: 2000px) {
+  html[data-theme="christmas"] .login-pines {
+    height: clamp(13rem, 18vh, 20rem);
+  }
+
+  html[data-theme="christmas"] .login-pines svg {
+    width: auto;
+    max-width: none;
+    height: 100%;
+    margin-inline: auto;
+    aspect-ratio: 320 / 180;
+  }
+}
+
+.xmas-bulb {
+  animation: xmas-chase 2.6s linear infinite;
+}
+
+.xmas-bulb-glow {
+  opacity: 0.18;
+}
+
+.xmas-bulb .xmas-bulb-glow {
+  animation: xmas-glow 2.6s linear infinite;
+  animation-delay: inherit;
+}
+
+.xmas-flake {
+  position: absolute;
+  top: 0;
+  width: var(--s);
+  height: var(--s);
+  margin-left: calc(var(--s) / -2);
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 6px rgba(255, 255, 255, 0.85);
+  animation: xmas-fall var(--dur) linear infinite;
+  animation-delay: var(--delay);
+}
+
+html[data-theme="christmas"] .xmas-snow .xmas-flake,
+html[data-theme="christmas"] .rail-snow .xmas-flake {
+  background: #fff;
+  box-shadow:
+    0 0 0 1px rgba(155, 27, 36, 0.35),
+    0 0 8px rgba(255, 255, 255, 0.95);
+}
+
+html[data-theme="christmas"] .maxlps-mix li[data-k="gpu"]::before,
+html[data-theme="christmas"] .maxlps-mix-bar > i[data-k="used"][data-scope="gpus"] {
+  background: #c81e2b;
+}
+
+html[data-theme="christmas"] .maxlps-delta[data-dir="new"] {
+  color: #c81e2b;
+}
+
+html[data-theme="christmas"] .lps-legend i[data-k="lim"] {
+  border-top-color: #c81e2b;
+}
+
+html[data-theme="christmas"] .combo-option.is-active,
+html[data-theme="christmas"] .combo-option:hover {
+  background: rgba(200, 30, 43, 0.08);
+}
+
+html[data-theme="christmas"] .login-xmas .xmas-flake {
+  background: #fff;
+  box-shadow: 0 0 8px rgba(255, 255, 255, 0.9);
+}
+
+@keyframes xmas-chase {
+  0%, 18%, 100% { opacity: 0.86; }
+  8% { opacity: 1; }
+}
+
+@keyframes xmas-glow {
+  0%, 18%, 100% { opacity: 0.22; }
+  8% { opacity: 0.95; }
+}
+
+@keyframes xmas-sway {
+  0%, 100% { transform: rotate(-0.6deg); }
+  50% { transform: rotate(0.6deg); }
+}
+
+@keyframes xmas-fall {
+  0% { transform: translate3d(0, -8vh, 0); opacity: 0; }
+  12% { opacity: 0.85; }
+  100% { transform: translate3d(var(--drift), 108vh, 0); opacity: 0.15; }
+}
+
+@media (max-width: 780px) {
+  html[data-theme="christmas"] .xmas-lights,
+  html[data-theme="christmas"] .xmas-snow,
+  html[data-theme="christmas"] .page-ornaments {
+    left: 0;
+    top: 2.75rem;
+  }
+
+  html[data-theme="christmas"] .rail-forest,
+  html[data-theme="christmas"] .rail-snow,
+  html[data-theme="christmas"] .rail-dress,
+  html[data-theme="christmas"] .page-edge {
+    display: none;
+  }
+}
+
+@media (max-width: 1020px) {
+  html[data-theme="christmas"] .login-art {
+    min-height: 34vh;
+    justify-content: flex-end;
+    padding: 5.2rem 1.4rem 1.1rem;
+  }
+
+  html[data-theme="christmas"] .login-lights,
+  html[data-theme="christmas"] .login-lights svg {
+    height: 4.4rem;
+    aspect-ratio: auto;
+  }
+
+  html[data-theme="christmas"] .login-scene img {
+    top: 0;
+    right: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 68% 24%;
+    mask-image: none;
+    -webkit-mask-image: none;
+  }
+}
+
+html[data-theme="christmas"] .claw-stage {
+  background: #c81e2b;
+}
+
+html[data-theme="christmas"] .claw-slashes {
+  stroke: #fff5f5;
+}
+
+html[data-theme="christmas"] .claw-slashes path:nth-child(3) {
+  stroke: #1f8a4c;
+}
+
+html[data-theme="christmas"] .claw-holiday-plate {
+  position: absolute;
+  left: -8%;
+  top: -8%;
+  width: 116%;
+  height: 116%;
+  max-width: none;
+  object-fit: cover;
+  object-position: center 42%;
+  transform: translate3d(0, 0, 0) scale(1.06);
+}
+
+html[data-theme="christmas"] .claw-stage[data-swipe="true"] .claw-holiday-plate,
+html[data-theme="christmas"] .claw-stage[data-falling="true"] .claw-holiday-plate,
+html[data-theme="christmas"] .claw-stage[data-phase="cover"] .claw-holiday-plate,
+html[data-theme="christmas"] .claw-stage[data-phase="out"] .claw-holiday-plate {
+  animation: holiday-drift 18s ease-in-out alternate infinite;
+}
+
+html[data-theme="christmas"] .claw-holiday-snow {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  container-type: size;
+}
+
+html[data-theme="christmas"] .claw-flake {
+  position: absolute;
+  top: 0;
+  width: var(--s);
+  height: var(--s);
+  margin-left: calc(var(--s) / -2);
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 6px rgba(255, 255, 255, 0.8);
+  animation: claw-flake var(--dur) linear infinite;
+  animation-delay: var(--delay);
+}
+
+@keyframes holiday-drift {
+  from { transform: translate3d(0, 0, 0) scale(1.06); }
+  to { transform: translate3d(-1%, -0.5%, 0) scale(1.09); }
+}
+
+@keyframes claw-flake {
+  0% { transform: translate3d(0, -10cqh, 0); opacity: 0; }
+  14% { opacity: 0.9; }
+  100% { transform: translate3d(var(--drift), 112cqh, 0); opacity: 0.25; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme="christmas"] .xmas-bulb,
+  html[data-theme="christmas"] .xmas-bulb .xmas-bulb-glow,
+  html[data-theme="christmas"] .xmas-lights svg,
+  html[data-theme="christmas"] .login-lights svg,
+  html[data-theme="christmas"] .xmas-flake,
+  html[data-theme="christmas"] .brand-wreath {
+    animation: none;
+  }
+
+  html[data-theme="christmas"] .xmas-bulb-glow {
+    opacity: 0.35;
+  }
+}

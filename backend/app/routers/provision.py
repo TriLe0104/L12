@@ -72,6 +72,9 @@ class NodeIn(BaseModel):
 
 
 def _payload(db: Session, nodes: list[InventoryNode] | None = None, *, sync: bool = True) -> dict:
+    from .. import provision_reach
+
+    provision_reach.ensure_watch()
     if nodes is None:
         nodes = load_nodes(db, sync=sync)
     hop = pxe_hop.status()

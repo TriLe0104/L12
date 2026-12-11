@@ -19,9 +19,10 @@ from sqlalchemy.orm import Session
 
 from .models import DataHall, HiddenRack, InventoryNode, PxeServer, Rack, _uuid
 from . import provision_argus
+from . import provision_reach
 from . import pxe_hop
 
-STATUSES = ("registered", "dhcp", "pxe", "imaging", "sol", "ready", "failed")
+STATUSES = ("registered", "dhcp", "pxe", "imaging", "sol", "ready", "failed", "offline")
 
 
 def _hid(text: str, n: int = 12) -> str:
@@ -797,6 +798,7 @@ def serialize(node: InventoryNode) -> dict:
     kvm_url = None
     if kvm:
         kvm_url = f"https://127.0.0.1:{kvm['port']}/#/console"
+    bmc_reach, os_reach = provision_reach.peek(node.id)
     return {
         "id": node.id,
         "kind": node.kind,
@@ -816,7 +818,9 @@ def serialize(node: InventoryNode) -> dict:
         "os_password": getattr(node, "os_password", None),
         "pxe_server": getattr(node, "pxe_server", None),
         "source": getattr(node, "source", None) or "demo",
-        "provision_status": node.provision_status,
+        "provision_status": provision_reach.display_status(node.provision_status, bmc_reach, os_reach),
+        "bmc_reach": bmc_reach,
+        "os_reach": os_reach,
         "sol_log": node.sol_log,
         "kvm_url": kvm_url,
         "gpus": provision_argus.node_gpus(node.bmc_mac),

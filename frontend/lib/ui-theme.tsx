@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 
-export type UiTheme = "meow" | "scc";
+export type UiTheme = "meow" | "scc" | "christmas";
 
 const KEY = "l12-ui-theme";
 
@@ -18,14 +18,18 @@ const ThemeContext = createContext<ThemeState>({
   productName: "L12",
 });
 
+function isTheme(value: string | null): value is UiTheme {
+  return value === "scc" || value === "meow" || value === "christmas";
+}
+
 function readStored(): UiTheme {
   if (typeof document !== "undefined") {
     const attr = document.documentElement.getAttribute("data-theme");
-    if (attr === "scc" || attr === "meow") return attr;
+    if (isTheme(attr)) return attr;
   }
   try {
     const raw = window.localStorage.getItem(KEY);
-    if (raw === "scc" || raw === "meow") return raw;
+    if (isTheme(raw)) return raw;
   } catch {
     /* ignore */
   }

@@ -137,6 +137,15 @@ export interface PurchaseOrder {
  *  out means "don't touch the owner". */
 export type PODraft = Partial<PurchaseOrder> & { owner_id?: string | null };
 
+/** Provision node-list layout stored on the account. Widths are fractions of the table. */
+export type ProvisionColId = "name" | "status" | "bmc" | "os";
+
+export interface ProvisionCols {
+  order: ProvisionColId[];
+  widths: Record<ProvisionColId, number>;
+  split: number;
+}
+
 export interface User {
   id: string;
   email: string;
@@ -144,6 +153,7 @@ export interface User {
   org: string | null;
   role: Role;
   avatar_url: string | null;
+  ui_prefs?: { provision_cols?: ProvisionCols } | null;
   is_active: boolean;
   is_pending: boolean;
   initials: string;

@@ -4,6 +4,7 @@ import { useUiTheme } from "@/lib/ui-theme";
 
 /** L12 cat mark + wordmark. Production mode uses a Libra scale and the name Libra. */
 const MARK = "/brand/l12-mark.png";
+const WREATH = "/brand/wreath.png";
 
 function LibraMark({ size, className }: { size: number; className?: string }) {
   return (
@@ -18,15 +19,22 @@ function LibraMark({ size, className }: { size: number; className?: string }) {
   );
 }
 
-export function BrandLockup({ width = 260 }: { width?: number }) {
+export function BrandLockup() {
   const { theme, productName } = useUiTheme();
   return (
-    <div className="brand-hero" style={{ width }}>
-      {theme === "scc" ? (
-        <LibraMark size={120} className="brand-hero-mark" />
-      ) : (
-        <img src={MARK} alt="" className="brand-hero-mark" width={120} height={120} />
-      )}
+    <div className="brand-hero">
+      <span className="brand-hero-badge">
+        {theme === "scc" ? (
+          <LibraMark size={120} className="brand-hero-mark" />
+        ) : (
+          <img src={MARK} alt="" className="brand-hero-mark" width={120} height={120} />
+        )}
+        {theme === "christmas" ? (
+          <span className="brand-wreath-spin">
+            <img className="brand-wreath" src={WREATH} alt="" />
+          </span>
+        ) : null}
+      </span>
       <div className="brand-hero-word">
         <span className="brand-l12">{productName}</span>
         {theme === "meow" ? <span className="brand-app">APP</span> : null}
@@ -39,7 +47,14 @@ export function BrandMark({ size = 34 }: { size?: number }) {
   const { theme, productName } = useUiTheme();
   return (
     <span className="brand-mark">
-      {theme === "scc" ? <LibraMark size={size} /> : <img src={MARK} alt={productName} width={size} height={size} />}
+      <span className="brand-badge">
+        {theme === "scc" ? <LibraMark size={size} /> : <img src={MARK} alt={productName} width={size} height={size} />}
+        {theme === "christmas" ? (
+          <span className="brand-wreath-spin">
+            <img className="brand-wreath" src={WREATH} alt="" />
+          </span>
+        ) : null}
+      </span>
       <span className="brand-word">
         <span className="brand-l12">{productName}</span>
         {theme === "meow" ? <span className="brand-app">APP</span> : null}

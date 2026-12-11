@@ -7,8 +7,9 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import type { ClusterRack, PowerRack, Telemetry } from "@/lib/cluster";
 import type { FloorNode } from "@/lib/firmware";
 import { holdOrbit, releaseOrbit, stepCameraFly } from "@/lib/cameraFly";
-import { STAGE_BG_EVENT, ensureStageBg } from "@/lib/stageBg";
+import { STAGE_BG_EVENT, ensureStageBg, readStageBg } from "@/lib/stageBg";
 import { currentLook, mountStage, readStageTheme, type StageTheme } from "@/lib/stageLook";
+import { createWebGLRenderer, releaseRenderer } from "@/lib/webglRenderer";
 
 const TILE = 1.15;
 const RACK_W = 0.72;
@@ -74,7 +75,7 @@ type Props = {
 
 const nameTexCache = new Map<string, THREE.CanvasTexture>();
 
-type FloorTheme = "meow" | "scc";
+type FloorTheme = StageTheme;
 
 const PALETTE = {
   meow: {
@@ -164,6 +165,50 @@ const PALETTE = {
     bodyDeny: 0xe2e8f0,
     bodySel: 0x1e3a8a,
     body: 0x1e293b,
+  },
+  christmas: {
+    bg: 0xe7f3ec,
+    fog: 0xd5e6dc,
+    fogNear: 90,
+    fogFar: 260,
+    hemiSky: 0xfff7f7,
+    hemiGround: 0xc5ddd0,
+    hemiInt: 1.1,
+    keyInt: 1.15,
+    fill: 0xc81e2b,
+    fillInt: 0.28,
+    exposure: 1.02,
+    label: "#3a1216",
+    floor: 0xf7fbf8,
+    gridMajor: 0x8fbfa6,
+    gridMinor: 0xd5e6dc,
+    hallEdge: 0xc81e2b,
+    accent: 0xc81e2b,
+    capEmissive: 0xc81e2b,
+    used: 0x16a34a,
+    usedEmissive: 0x166534,
+    spare: 0xd5e6dc,
+    leaf: 0x6b7f74,
+    spine: 0x6e1016,
+    down: 0x6b7f74,
+    up: 0xc81e2b,
+    core: 0xffe4e6,
+    leafEdge: 0x8fbfa6,
+    ring: 0xc81e2b,
+    ghost: 0xc81e2b,
+    usedHot: 0xdc2626,
+    usedExtra: 0x22c55e,
+    usedOk: 0x16a34a,
+    capOff: 0xb7c9bf,
+    capHot: 0xdc2626,
+    capExtra: 0x16a34a,
+    capSel: 0xd0121c,
+    capRun: 0xc81e2b,
+    capIdle: 0xe23d3d,
+    bodyOff: 0xd5e6dc,
+    bodyDeny: 0xeef6f1,
+    bodySel: 0x6e1016,
+    body: 0x3a1216,
   },
 } as const;
 
@@ -348,6 +393,11 @@ export function ClusterCanvas({
     else flyToClusterRef.current?.();
   }, [focusHallId]);
 
+  const pokeRef = useRef<() => void>(() => {});
+  useEffect(() => {
+    pokeRef.current();
+  });
+
   useEffect(() => {
     const host = hostRef.current;
     if (!host) return;
@@ -363,8 +413,10 @@ export function ClusterCanvas({
     const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 500);
     camera.position.set(2.4, 3.6, 5.8);
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    const dpr = window.devicePixelRatio || 1;
+    const renderer = createWebGLRenderer({ antialias: dpr < 1.5 });
+    if (!renderer) return;
+    renderer.setPixelRatio(Math.min(dpr, 1.5));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = look0.exposure;
@@ -429,6 +481,26 @@ export function ClusterCanvas({
     const gBios = box(0.07, 0.07, 0.012);
     const gLeg = box(0.008, 0.016, 0.004);
     const gSw = box(0.3, 0.07, 0.012);
+    const keepGeo = new Set<THREE.BufferGeometry>([bodyGeo, faceGeo, glowGeo, ...partGeos]);
+    const keepMat = new Set<THREE.Material>([chassisMat, frontMat]);
+
+    const releaseOwned = (root: THREE.Object3D) => {
+      const geos = new Set<THREE.BufferGeometry>();
+      const mats = new Set<THREE.Material>();
+      root.traverse((obj) => {
+        const geo = (obj as THREE.Mesh).geometry as THREE.BufferGeometry | undefined;
+        if (geo && !keepGeo.has(geo)) geos.add(geo);
+        const material = (obj as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined;
+        if (!material) return;
+        const list = Array.isArray(material) ? material : [material];
+        for (const entry of list) {
+          if (entry && !keepMat.has(entry)) mats.add(entry);
+        }
+      });
+      root.clear();
+      geos.forEach((geo) => geo.dispose());
+      mats.forEach((entry) => entry.dispose());
+    };
 
     const std = (color: number, metal = 0.35, rough = 0.45, glow = 0) => {
       const mat = new THREE.MeshStandardMaterial({
@@ -501,10 +573,14 @@ export function ClusterCanvas({
       const bounds = new THREE.Box3().setFromObject(group);
       const size = bounds.getSize(new THREE.Vector3());
       const center = bounds.getCenter(new THREE.Vector3());
-      const rimGeo = new THREE.EdgesGeometry(
-        new THREE.BoxGeometry(Math.max(size.x, 0.04) + 0.016, Math.max(size.y, 0.04) + 0.016, Math.max(size.z, 0.02) + 0.016),
+      const rimBox = new THREE.BoxGeometry(
+        Math.max(size.x, 0.04) + 0.016,
+        Math.max(size.y, 0.04) + 0.016,
+        Math.max(size.z, 0.02) + 0.016,
       );
-      partGeos.push(rimGeo);
+      const rimGeo = new THREE.EdgesGeometry(rimBox);
+      rimBox.dispose();
+      slotGeos.push(rimGeo);
       const rimMat = new THREE.LineBasicMaterial({ color: 0x3ddc84, toneMapped: false });
       slotMats.push(rimMat);
       const rim = new THREE.LineSegments(rimGeo, rimMat);
@@ -545,6 +621,7 @@ export function ClusterCanvas({
       });
     };
 
+    let requestFrame = () => {};
     new THREE.TextureLoader().load(STENCIL_URL, (tex) => {
       tex.colorSpace = THREE.SRGBColorSpace;
       tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
@@ -553,13 +630,16 @@ export function ClusterCanvas({
       frontMat.needsUpdate = true;
       rackTex = tex;
       paintTrayFaces();
+      requestFrame();
     });
 
     let entries: Entry[] = [];
     let pitch = 28;
     let framed = false;
 
-    const ringGeo = new THREE.EdgesGeometry(new THREE.BoxGeometry(RACK_W + 0.08, RACK_H + 0.08, RACK_D + 0.08));
+    const ringBox = new THREE.BoxGeometry(RACK_W + 0.08, RACK_H + 0.08, RACK_D + 0.08);
+    const ringGeo = new THREE.EdgesGeometry(ringBox);
+    ringBox.dispose();
     const selHex = themeName === "scc" ? pal.ring : 0x3ddc84;
     const hoverHex = themeName === "scc" ? pal.ring : 0xf4f4f4;
     const ring = new THREE.LineSegments(ringGeo, new THREE.LineBasicMaterial({ color: selHex, toneMapped: false }));
@@ -607,11 +687,12 @@ export function ClusterCanvas({
     };
 
     const disposeRacks = () => {
-      while (racks.children.length) {
-        racks.remove(racks.children[0]);
+      for (const child of [...racks.children]) {
+        racks.remove(child);
+        releaseOwned(child);
       }
-      while (slotGeos.length) slotGeos.pop()?.dispose();
-      while (slotMats.length) slotMats.pop()?.dispose();
+      slotGeos.length = 0;
+      slotMats.length = 0;
     };
 
     const addSlots = (group: THREE.Group, entry: Entry) => {
@@ -725,10 +806,13 @@ export function ClusterCanvas({
       });
     };
 
+    let slotsMoving = false;
     const animateSlots = () => {
       const focus = focusNodeRef.current || null;
       const prog = progressRef.current || {};
-      const picked = new Set(phasesRef.current || []);
+      const phases = phasesRef.current;
+      slotsMoving = false;
+      const picked = new Set(phases || []);
       racks.traverse((obj) => {
         const data = obj.userData;
         if (!data?.isNode || data.homeZ == null || !data.bodyMat) return;
@@ -737,6 +821,7 @@ export function ClusterCanvas({
         const slide = Number(data.slide) || 0;
         const next = slide + ((open ? 1 : 0) - slide) * 0.14;
         data.slide = next;
+        if (Math.abs(next - (open ? 1 : 0)) > 0.004) slotsMoving = true;
         obj.position.z = home + next * 0.28;
         const amount = prog[data.nodeId as string] || 0;
         const bodyMat = data.bodyMat as THREE.MeshStandardMaterial;
@@ -764,6 +849,7 @@ export function ClusterCanvas({
           const pop = Number(part.userData.pop) || 0;
           const popNext = pop + ((chosen ? 1 : 0) - pop) * 0.16;
           part.userData.pop = popNext;
+          if (Math.abs(popNext - (chosen ? 1 : 0)) > 0.004) slotsMoving = true;
           part.visible = popNext > 0.03;
           const homeX = alone ? 0 : Number(part.userData.homeX);
           const homeY = alone ? 0.02 : Number(part.userData.homeY);
@@ -828,8 +914,9 @@ export function ClusterCanvas({
         }
       });
 
-      floors.clear();
-      labels.clear();
+      releaseOwned(floors);
+      releaseOwned(labels);
+      releaseOwned(rackNames);
       hs.forEach((hall, hallIndex) => {
         const origin = hallOrigin(hallIndex, pitch, hs.length);
         const fw = hall.width_tiles * TILE;
@@ -847,10 +934,12 @@ export function ClusterCanvas({
         grid.position.set(origin.x, 0.01, origin.z);
         grid.raycast = () => {};
         floors.add(grid);
+        const edgeBox = new THREE.BoxGeometry(fw, 0.02, fd);
         const edge = new THREE.LineSegments(
-          new THREE.EdgesGeometry(new THREE.BoxGeometry(fw, 0.02, fd)),
+          new THREE.EdgesGeometry(edgeBox),
           new THREE.LineBasicMaterial({ color: pal.hallEdge, transparent: true, opacity: 0.55 }),
         );
+        edgeBox.dispose();
         edge.position.set(origin.x, 0.02, origin.z);
         floors.add(edge);
         const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: labelTexture(hall.name, 48, pal.label), transparent: true, depthTest: false }));
@@ -860,7 +949,6 @@ export function ClusterCanvas({
         labels.add(sprite);
       });
 
-      rackNames.clear();
       entries.forEach((entry) => {
         const tag = shortRackName(entry.rack.name);
         const tex = labelTexture(tag, 54, pal.label);
@@ -892,6 +980,7 @@ export function ClusterCanvas({
         frameRacks();
         framed = true;
       }
+      requestFrame();
     };
 
     const addClickBands = (group: THREE.Group, entry: Entry, entryIndex: number) => {
@@ -999,6 +1088,7 @@ export function ClusterCanvas({
       const map = labelTexture((clusterNameRef.current || "Cluster").toUpperCase(), 72, pal.label);
       clusterSprite.material.map = map;
       clusterSprite.material.needsUpdate = true;
+      requestFrame();
     };
 
     rebuildRef.current = rebuild;
@@ -1140,6 +1230,7 @@ export function ClusterCanvas({
     scene.add(ghost);
 
     const onDown = (event: PointerEvent) => {
+      requestFrame();
       if (event.button !== 0) return;
       startX = event.clientX;
       startY = event.clientY;
@@ -1155,6 +1246,7 @@ export function ClusterCanvas({
     };
 
     const onMove = (event: PointerEvent) => {
+      requestFrame();
       if (placeRef.current) {
         host.style.cursor = "crosshair";
         const found = hit(event);
@@ -1222,6 +1314,7 @@ export function ClusterCanvas({
     };
 
     const onUp = (event: PointerEvent) => {
+      requestFrame();
       if (event.button !== 0 && event.type === "pointerup") return;
       if (!fly) controls.enabled = true;
       ghost.visible = false;
@@ -1270,6 +1363,7 @@ export function ClusterCanvas({
     };
 
     const onLeave = () => {
+      requestFrame();
       dragIndex = null;
       dragMoved = false;
       hoverRackId = null;
@@ -1289,6 +1383,7 @@ export function ClusterCanvas({
       camera.aspect = clientWidth / clientHeight;
       camera.updateProjectionMatrix();
       renderer.setSize(clientWidth, clientHeight, false);
+      requestFrame();
     };
     const ro = new ResizeObserver(resize);
     ro.observe(host);
@@ -1299,15 +1394,18 @@ export function ClusterCanvas({
     const faceQuat = new THREE.Quaternion();
     const faceAxis = new THREE.Vector3();
     let lastHall: string | null = null;
+    let loopOn = false;
+    let stopped = false;
     let raf = 0;
+    let snowTimer = 0;
     const clock = new THREE.Clock();
     const tick = () => {
       const dt = Math.min(0.05, clock.getDelta());
+      let damping = false;
       if (fly) {
         if (!stepCameraFly(camera, controls, fly, dt)) fly = null;
-      } else {
-        controls.update();
       }
+      if (!fly) damping = controls.update();
       const distance = controls.getDistance();
       const level = classify(distance, pitch);
       clusterSprite.visible = level === "cluster" && hallsRef.current.length > 1;
@@ -1402,12 +1500,49 @@ export function ClusterCanvas({
       }
       rig.follow(camera);
       renderer.render(scene, camera);
+      const drifting = readStageTheme() === "christmas" && readStageBg() === "dusk";
+      if (stopped) loopOn = false;
+      else if (fly || damping || slotsMoving || dragIndex !== null) raf = requestAnimationFrame(tick);
+      else if (drifting) {
+        // Yard snow is time-based. A slow tick keeps the drift without pinning the page.
+        snowTimer = window.setTimeout(() => {
+          snowTimer = 0;
+          if (stopped) loopOn = false;
+          else raf = requestAnimationFrame(tick);
+        }, 80);
+      } else loopOn = false;
+    };
+    const kick = () => {
+      if (stopped) return;
+      if (snowTimer) {
+        window.clearTimeout(snowTimer);
+        snowTimer = 0;
+        loopOn = false;
+      }
+      if (loopOn) return;
+      loopOn = true;
+      clock.getDelta();
       raf = requestAnimationFrame(tick);
     };
-    tick();
+    requestFrame = kick;
+    pokeRef.current = kick;
+    const onControl = () => kick();
+    controls.addEventListener("start", onControl);
+    controls.addEventListener("change", onControl);
+    const onWheelKick = () => kick();
+    renderer.domElement.addEventListener("wheel", onWheelKick, { passive: true });
+    kick();
 
     return () => {
+      stopped = true;
+      loopOn = false;
+      pokeRef.current = () => {};
+      requestFrame = () => {};
+      if (snowTimer) window.clearTimeout(snowTimer);
       cancelAnimationFrame(raf);
+      controls.removeEventListener("start", onControl);
+      controls.removeEventListener("change", onControl);
+      renderer.domElement.removeEventListener("wheel", onWheelKick);
       themeWatch.disconnect();
       window.removeEventListener(STAGE_BG_EVENT, onBg);
       rig.dispose();
@@ -1418,6 +1553,16 @@ export function ClusterCanvas({
       host.removeEventListener("pointerleave", onLeave);
       controls.dispose();
       disposeRacks();
+      releaseOwned(floors);
+      releaseOwned(labels);
+      releaseOwned(rackNames);
+      ringGeo.dispose();
+      (ring.material as THREE.Material).dispose();
+      (hoverRing.material as THREE.Material).dispose();
+      ghost.geometry.dispose();
+      (ghost.material as THREE.Material).dispose();
+      clusterSprite.material.map = null;
+      clusterSprite.material.dispose();
       bodyGeo.dispose();
       faceGeo.dispose();
       glowGeo.dispose();
@@ -1425,8 +1570,7 @@ export function ClusterCanvas({
       frontMat.map?.dispose();
       frontMat.dispose();
       while (partGeos.length) partGeos.pop()?.dispose();
-      renderer.dispose();
-      renderer.domElement.remove();
+      releaseRenderer(renderer);
       rebuildRef.current = null;
       paintRef.current = null;
       flyToHallRef.current = null;

@@ -24,7 +24,7 @@ router = APIRouter(prefix="/api/users", tags=["users"])
 # What anyone, at any rank, may change about their *own* record. Everything else
 # (role, org, is_active, is_pending, password) is an administrative act and goes
 # through the rank checks below.
-SELF_SERVICE_FIELDS = {"avatar_url", "name"}
+SELF_SERVICE_FIELDS = {"avatar_url", "name", "ui_prefs"}
 
 
 def _clean_org(org: str | None) -> str | None:
@@ -246,6 +246,14 @@ def update_user(
                 detail=f"{user.name}: {changes['avatar_url'] or 'back to initials'}",
             )
         )
+
+    if "ui_prefs" in changes:
+        from ..ui_prefs import merge_ui_prefs
+
+        try:
+            changes["ui_prefs"] = merge_ui_prefs(user.ui_prefs, changes["ui_prefs"])
+        except ValueError as exc:
+            raise HTTPException(status.HTTP_400_BAD_REQUEST, str(exc)) from exc
 
     password = changes.pop("password", None)
     if password:

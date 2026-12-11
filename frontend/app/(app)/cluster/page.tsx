@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 
 import { FloorNodePanel } from "@/components/FloorNodePanel";
 import { OverviewDash } from "@/components/OverviewDash";
@@ -30,6 +30,20 @@ const ClusterCanvas = dynamic(
 );
 
 type Tab = "overview" | "racks" | "floor";
+
+function campusViewSig(campus: Campus) {
+  const t = campus.telemetry;
+  let sig = `${campus.name}|${campus.source ?? ""}|${Math.round(t?.power_kw ?? 0)}|${t?.racks_on ?? 0}|${t?.racks_total ?? 0}`;
+  for (const hall of campus.halls) {
+    const ht = hall.telemetry;
+    sig += `#${hall.id}:${hall.name}:${hall.racks.length}:${Math.round(ht?.power_kw ?? 0)}:${ht?.racks_on ?? 0}`;
+    for (const rack of hall.racks) {
+      sig += `|${rack.id}:${rack.power_state}:${rack.run_status}:${Math.round(rack.cpu_pct)}:${Math.round(rack.gpu_pct)}:${Math.round(rack.mem_pct)}:${Math.round(rack.power_kw * 10)}:${rack.x}:${rack.y}:${rack.rotation}`;
+      for (const device of rack.devices) sig += device.status;
+    }
+  }
+  return sig;
+}
 
 export default function ClusterPage() {
   return (
@@ -149,11 +163,16 @@ function ClusterPageInner() {
     if (next.name) setClusterName(next.name);
   }, []);
 
+  const campusSig = useRef("");
   const loadHalls = useCallback(async () => {
     const campusData = await api.campus();
-    setCampus(campusData);
-    if (campusData.name) setClusterName(campusData.name);
-    setHalls(campusData.halls);
+    const sig = campusViewSig(campusData);
+    if (sig !== campusSig.current) {
+      campusSig.current = sig;
+      setCampus(campusData);
+      if (campusData.name) setClusterName(campusData.name);
+      setHalls(campusData.halls);
+    }
     setHallId((current) => current ?? campusData.halls[0]?.id ?? null);
     return campusData.halls;
   }, []);
@@ -191,7 +210,7 @@ function ClusterPageInner() {
       loadHalls().catch(() => {
         /* keep last campus */
       });
-    }, 2000);
+    }, 5000);
     return () => window.clearInterval(id);
   }, [tab, loadHalls]);
 

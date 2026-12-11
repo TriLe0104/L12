@@ -8,7 +8,7 @@ from fastapi.responses import HTMLResponse, Response
 from . import migrations
 from .config import settings
 from .db import Base, SessionLocal, engine
-from .routers import agent, auth, cluster, fabric, firmware, knowledge, maxlps, meta, provision, purchase_orders, staff_tasks, tests, uploads, users, workloads
+from .routers import agent, auth, cluster, fabric, firmware, knowledge, loot, maxlps, meta, predict, provision, purchase_orders, staff_tasks, tests, uploads, users, workloads
 from .routers import settings as settings_router
 from .seed import seed
 from .storage import UPLOAD_DIR, object_storage_configured, serve_upload
@@ -78,6 +78,8 @@ app.include_router(workloads.router)
 app.include_router(tests.router)
 app.include_router(purchase_orders.router)
 app.include_router(users.router)
+app.include_router(loot.router)
+app.include_router(predict.router)
 app.include_router(meta.router)
 app.include_router(settings_router.router)
 app.include_router(uploads.router)

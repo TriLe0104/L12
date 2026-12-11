@@ -30,6 +30,7 @@ class UserUpdate(BaseModel):
     org: str | None = None
     role: Role | None = None
     avatar_url: str | None = None
+    ui_prefs: dict[str, Any] | None = None
     is_active: bool | None = None
     is_pending: bool | None = None
     password: str | None = Field(default=None, min_length=6)
@@ -42,6 +43,7 @@ class UserOut(ORMModel):
     org: str | None
     role: Role
     avatar_url: str | None
+    ui_prefs: dict[str, Any] | None = None
     is_active: bool
     is_pending: bool
     initials: str

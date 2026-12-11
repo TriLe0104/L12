@@ -38,6 +38,15 @@
   font-size: 0.78rem;
 }
 
+.provision-app .prov-tree {
+  table-layout: fixed;
+}
+
+.provision-app .prov-tree td.prov-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .provision-app .network-table th,
 .provision-app .network-table td {
   text-align: left;
@@ -256,12 +265,64 @@
   z-index: 1;
 }
 
+.provision-app .prov-th {
+  user-select: none;
+  cursor: grab;
+  touch-action: none;
+}
+
+.provision-app .prov-th.is-dragging {
+  opacity: 0.55;
+}
+
+.provision-app .prov-th[data-drop="before"] {
+  box-shadow: inset 2px 0 0 var(--signal);
+}
+
+.provision-app .prov-th[data-drop="after"] {
+  box-shadow: inset -2px 0 0 var(--signal);
+}
+
+.col-grip {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 8px;
+  height: 100%;
+  cursor: col-resize;
+  z-index: 2;
+  touch-action: none;
+}
+
+.col-grip::after {
+  content: "";
+  position: absolute;
+  top: 18%;
+  bottom: 18%;
+  right: 0;
+  width: 2px;
+  background: transparent;
+}
+
+.col-grip:hover::after {
+  background: var(--signal);
+}
+
+html[data-prov-drag="resize"],
+html[data-prov-drag="resize"] * {
+  cursor: col-resize !important;
+}
+
+html[data-prov-drag="move"],
+html[data-prov-drag="move"] * {
+  cursor: grabbing !important;
+}
+
 .provision-body {
   flex: 1;
   min-height: 0;
   overflow: hidden;
-  display: grid;
-  grid-template-columns: minmax(16rem, 0.85fr) minmax(0, 1.25fr);
+  display: flex;
   gap: 0;
 }
 
@@ -270,7 +331,34 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
-  border-right: 1px solid rgba(255, 255, 255, 0.06);
+  flex: none;
+  width: var(--prov-list, 56%);
+  border-right: 0;
+}
+
+.provision-split {
+  flex: none;
+  width: 7px;
+  cursor: col-resize;
+  position: relative;
+  z-index: 2;
+  touch-action: none;
+}
+
+.provision-split::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 3px;
+  width: 1px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.provision-split:hover::after,
+html[data-prov-drag="resize"] .provision-split::after {
+  width: 2px;
+  background: var(--signal);
 }
 
 .provision-col:last-child {
@@ -384,6 +472,8 @@
   font-size: 0.65rem;
   font-weight: 500;
   text-transform: none;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .provision-pxe-list {
@@ -502,10 +592,18 @@
   white-space: pre-wrap;
 }
 
-.prov-tree td:first-child {
+.prov-tree td {
+  vertical-align: middle;
+}
+
+/* Flex stays on the inner line. A flex table cell does not stretch, so its
+   bottom border stops short of the status cell on two-line rack rows. */
+.inv-line {
   display: flex;
   align-items: center;
   gap: 0.4rem;
+  width: 100%;
+  min-width: 0;
 }
 
 .prov-tree em {
@@ -526,7 +624,7 @@
   background: var(--panel);
 }
 
-.inv-leaf td:first-child {
+.inv-leaf .prov-name {
   color: var(--ink);
 }
 
@@ -535,8 +633,9 @@
   min-height: 0;
   overflow: auto;
   display: flex;
+  flex: 1;
   flex-direction: column;
-  border-left: 1px solid rgba(255, 255, 255, 0.08);
+  border-left: 0;
   background: var(--panel);
 }
 
@@ -912,9 +1011,7 @@
   background: var(--track);
 }
 
-.inv-parent td:first-child {
-  display: flex;
-  align-items: center;
+.inv-parent .inv-line {
   gap: 0.45rem;
 }
 
@@ -1044,8 +1141,25 @@
   color: var(--ink);
 }
 
-.status-failed {
+.status-failed,
+.status-offline {
   color: var(--stop);
+}
+
+.reach {
+  white-space: nowrap;
+}
+
+.reach-up {
+  color: var(--go);
+}
+
+.reach-down {
+  color: var(--stop);
+}
+
+.reach-unknown {
+  color: var(--steel);
 }
 
 .serial-box {
@@ -1057,8 +1171,22 @@
 
 @media (max-width: 900px) {
   .provision-body {
-    grid-template-columns: 1fr;
+    flex-direction: column;
     overflow: auto;
+  }
+
+  .provision-col {
+    width: 100%;
+    min-height: 22rem;
+  }
+
+  .provision-split {
+    display: none;
+  }
+
+  .provision-pane {
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    min-height: 24rem;
   }
 }
 

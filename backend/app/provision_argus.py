@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import time
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any
 
 from sqlalchemy import select
@@ -13,6 +13,8 @@ from . import cluster_controller
 from .models import InventoryNode, _now, _uuid
 
 _PLACEHOLDER_HOST = {"hostname", "host", ""}
+# Heartbeats arrive about every 30s. Older than this, the tray is not alive.
+_ALIVE_MAX_S = 120.0
 _last_sync = 0.0
 GPU_BY_MAC: dict[str, list[dict]] = {}
 RACK_META: dict[str, dict] = {}
@@ -107,13 +109,29 @@ def _kind(entry: dict[str, Any]) -> str:
     return "compute"
 
 
+def _last_alive_age(value: Any, *, now: datetime | None = None) -> float | None:
+    text = _blank(value)
+    if not text:
+        return None
+    try:
+        stamp = datetime.fromisoformat(text.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if stamp.tzinfo is None:
+        stamp = stamp.replace(tzinfo=timezone.utc)
+    clock = now or datetime.now(timezone.utc)
+    return (clock - stamp).total_seconds()
+
+
 def _status(entry: dict[str, Any]) -> str:
     ts = entry.get("test_status") or ""
     if ts and ts not in ("idle", "none", "None"):
         return "sol"
-    alive = entry.get("last_alive")
-    if alive:
+    age = _last_alive_age(entry.get("last_alive"))
+    if age is not None and age <= _ALIVE_MAX_S:
         return "ready"
+    if age is not None:
+        return "offline"
     if entry.get("bmc_ip"):
         return "dhcp"
     return "registered"

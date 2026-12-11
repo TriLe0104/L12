@@ -1,0 +1,380 @@
+.predict-points {
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+}
+
+.predict-create {
+  margin-bottom: 1rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  background: var(--panel);
+}
+
+.predict-create form {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) minmax(9rem, 0.7fr) auto;
+  gap: 0.55rem;
+  align-items: end;
+}
+
+.predict-create label,
+.predict-ticket label {
+  display: grid;
+  gap: 0.28rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.predict-create input,
+.predict-ticket input {
+  font: inherit;
+  font-weight: 600;
+  color: var(--ink);
+  background: var(--field-bg);
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  padding: 0.45rem 0.6rem;
+}
+
+.predict-page {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  overflow: hidden;
+}
+
+.predict-page .page-head,
+.predict-page .predict-create,
+.predict-page .predict-error {
+  flex: none;
+}
+
+.predict-page .page-head {
+  margin-bottom: 0;
+}
+
+.predict-page .predict-create {
+  margin-bottom: 0;
+}
+
+.predict-layout {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(15rem, 20rem) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 0.75rem;
+  align-items: stretch;
+}
+
+.predict-list,
+.predict-detail,
+.predict-ticket {
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  background: var(--panel);
+}
+
+.predict-list {
+  display: grid;
+  align-content: start;
+  gap: 0.35rem;
+  min-height: 0;
+  overflow: auto;
+  padding: 0.45rem;
+}
+
+.predict-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 0.35rem 0.75rem;
+  width: 100%;
+  padding: 0.55rem 0.7rem;
+  text-align: left;
+  color: inherit;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.predict-row-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.12rem;
+  min-width: 0;
+}
+
+.predict-row-copy b,
+.predict-row-copy small {
+  display: block;
+  max-width: 100%;
+}
+
+.predict-row[data-on="true"] {
+  border-color: var(--signal);
+  background: var(--signal-wash);
+}
+
+.predict-row b {
+  font-size: 0.92rem;
+  line-height: 1.25;
+}
+
+.predict-row small,
+.predict-meta {
+  color: var(--steel);
+  font-size: 0.75rem;
+}
+
+.predict-quote {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.predict-quote strong {
+  display: block;
+  font-size: 1.15rem;
+}
+
+.predict-spark {
+  width: 4.6rem;
+  height: 1.6rem;
+  margin-top: 0.2rem;
+}
+
+.predict-detail {
+  min-height: 0;
+  overflow: hidden;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  padding: 0.75rem 0.85rem 0.7rem;
+}
+
+.predict-kicker {
+  margin: 0;
+  color: var(--steel);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.predict-detail h2 {
+  margin: 0.1rem 0 0.2rem;
+  font-size: 1.12rem;
+  letter-spacing: -0.03em;
+  line-height: 1.25;
+}
+
+.predict-detail p {
+  margin: 0;
+  font-size: 0.84rem;
+}
+
+.predict-flags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.4rem;
+  flex: none;
+}
+
+.predict-flag {
+  border-radius: 999px;
+  padding: 0.15rem 0.5rem;
+  font-size: 0.72rem;
+  font-weight: 800;
+  background: var(--field-bg);
+  color: var(--steel);
+}
+
+.predict-flag[data-tone="yes"] {
+  color: #14804a;
+  background: rgba(20, 128, 74, 0.14);
+}
+
+.predict-flag[data-tone="no"] {
+  color: var(--signal);
+  background: var(--signal-wash);
+}
+
+.predict-chart-wrap {
+  min-height: 0;
+  margin-top: 0.35rem;
+  display: flex;
+  flex-direction: column;
+}
+
+.predict-chart {
+  display: block;
+  width: 100%;
+  flex: 1 1 auto;
+  height: 0;
+  min-height: 0;
+  touch-action: none;
+}
+
+.predict-chart-wrap .predict-meta {
+  flex: none;
+  margin-top: 0.2rem;
+}
+
+.predict-readout {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  margin-top: 0.25rem;
+  flex: none;
+}
+
+.predict-readout b {
+  font-size: 1.55rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.04em;
+}
+
+.predict-readout span[data-dir="up"] {
+  color: #14804a;
+  font-weight: 800;
+}
+
+.predict-readout span[data-dir="down"] {
+  color: var(--signal);
+  font-weight: 800;
+}
+
+.predict-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(13.5rem, 16.5rem);
+  gap: 0.65rem;
+  align-items: start;
+  margin-top: 0.45rem;
+}
+
+.predict-ticket {
+  padding: 0.65rem 0.7rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.predict-sides {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.4rem;
+}
+
+.predict-side {
+  border-radius: 10px;
+  padding: 0.42rem 0.4rem;
+  font-weight: 800;
+  cursor: pointer;
+  background: var(--field-bg);
+  color: var(--ink);
+  border: 1px solid var(--rule);
+}
+
+.predict-side[data-side="yes"][data-on="true"] {
+  color: #f4fff8;
+  background: #14804a;
+  border-color: #14804a;
+}
+
+.predict-side[data-side="no"][data-on="true"] {
+  color: #fff;
+  background: var(--signal);
+  border-color: var(--signal);
+}
+
+.predict-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.predict-chips button,
+.predict-settle button {
+  border: 1px solid var(--rule);
+  background: var(--field-bg);
+  color: var(--ink);
+  border-radius: 999px;
+  padding: 0.2rem 0.55rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.predict-payout {
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.3;
+}
+
+.predict-error {
+  margin: 0;
+  color: var(--signal);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.predict-position,
+.predict-trades {
+  margin-top: 0.35rem;
+}
+
+.predict-kicker,
+.predict-readout,
+.predict-flags,
+.predict-detail h2,
+.predict-detail > p {
+  flex: none;
+}
+
+.predict-trades ul {
+  list-style: none;
+  margin: 0.4rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.28rem;
+}
+
+.predict-trades li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 0.8rem;
+}
+
+.predict-settle {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.75rem;
+}
+
+@media (max-width: 900px) {
+  .predict-layout,
+  .predict-stage {
+    grid-template-columns: 1fr;
+  }
+
+  .predict-layout {
+    grid-template-rows: minmax(0, 8.5rem) minmax(0, 1fr);
+  }
+
+  .predict-create form {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 780px) {
+  .main:has(.predict-page) {
+    padding-bottom: 5.25rem;
+  }
+}

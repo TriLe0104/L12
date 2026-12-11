@@ -7,6 +7,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ApiError, api, assetUrl } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { matchCue, type MonaCue } from "@/lib/monaCue";
+import { MonaLook } from "@/components/MonaLook";
 import { PAW_INNER, catWalkPath, findScene, huntFor, isPowerTarget, labelPoint, originPoint, parkPoint, pawsAlong, unionBox } from "@/lib/monaFx";
 
 import "./P5Messenger.css";
@@ -171,6 +172,14 @@ const QUIPS: { prefix: string; lines: string[] }[] = [
       "Network. Boring. Necessary. Fine.",
       "Switches. I'll pretend to be impressed.",
       "If the fabric flaps, I will say I told you so.",
+    ],
+  },
+  {
+    prefix: "/predict",
+    lines: [
+      "Prediction. Bet the points you earned. I am watching the chart.",
+      "Yes or no. The price is just which pile the points sit on.",
+      "Betting closet points. Don't wager the chest. I like the chest.",
     ],
   },
 ];
@@ -630,6 +639,10 @@ function placeQuip(fab: FabPos): { left: number; top: number; maxWidth: number; 
   };
 }
 
+function SantaHat() {
+  return <MonaLook />;
+}
+
 function Face({ src, initials }: { src: string | null; initials?: string }) {
   return (
     <span className="p5-face" aria-hidden="true">
@@ -845,19 +858,37 @@ export function P5Messenger() {
       api
         .agentJobs()
         .then((out) => {
-          if (!dead) setJobs(out.jobs || []);
+          if (dead) return;
+          const next = out.jobs || [];
+          setJobs((prev) => {
+            if (
+              prev.length === next.length &&
+              prev.every(
+                (job, i) =>
+                  job.id === next[i]?.id &&
+                  job.status === next[i]?.status &&
+                  job.doing === next[i]?.doing &&
+                  job.debrief_id === next[i]?.debrief_id &&
+                  (job.log?.length ?? 0) === (next[i]?.log?.length ?? 0) &&
+                  (job.chat?.length ?? 0) === (next[i]?.chat?.length ?? 0),
+              )
+            ) {
+              return prev;
+            }
+            return next;
+          });
         })
         .catch(() => {
           if (!dead) setJobs([]);
         });
     };
     pull();
-    const t = window.setInterval(pull, 2000);
+    const t = window.setInterval(pull, open ? 2000 : 8000);
     return () => {
       dead = true;
       window.clearInterval(t);
     };
-  }, []);
+  }, [open]);
 
   useEffect(() => {
     const have = new Set(lines.map((l) => l.debriefId).filter((id): id is string => Boolean(id)));
@@ -969,7 +1000,7 @@ export function P5Messenger() {
 
     let cancelled = false;
     let raf = 0;
-    let walkRaf = 0;
+    let walkTimer = 0;
     let pawCount = 0;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -1061,13 +1092,13 @@ export function P5Messenger() {
     }
 
     function startWalk() {
-      if (reduce || walkRaf) return;
-      const loop = (now: number) => {
+      if (reduce || walkTimer) return;
+      const loop = () => {
         if (cancelled) return;
-        lightPaws(pawCount, now);
-        walkRaf = window.requestAnimationFrame(loop);
+        lightPaws(pawCount, performance.now());
+        walkTimer = window.setTimeout(loop, 140);
       };
-      walkRaf = window.requestAnimationFrame(loop);
+      walkTimer = window.setTimeout(loop, 140);
     }
 
     function paint(animate: boolean) {
@@ -1138,10 +1169,10 @@ export function P5Messenger() {
     return () => {
       cancelled = true;
       window.cancelAnimationFrame(raf);
-      window.cancelAnimationFrame(walkRaf);
+      window.clearTimeout(walkTimer);
       ro.disconnect();
     };
-  }, [open, lines, busy]);
+  }, [open]);
 
   function addFiles(list: FileList | File[] | null) {
     if (!list || list.length === 0) return;
@@ -1537,7 +1568,10 @@ export function P5Messenger() {
           aria-expanded={false}
           title="Drag to move. Click to open."
         >
-          <img src={CAT_HOVER} alt="" draggable={false} />
+          <span className="p5-fab-face">
+            <img className="p5-cat" src={CAT_HOVER} alt="" draggable={false} />
+            <SantaHat />
+          </span>
           <span
             role="button"
             tabIndex={0}

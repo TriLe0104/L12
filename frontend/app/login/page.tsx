@@ -47,6 +47,7 @@ export default function LoginPage() {
       await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
       router.replace(home);
       await claw.play();
+      if (window.location.pathname.startsWith("/login")) router.replace(home);
     } catch (err) {
       hold.current = false;
       claw.disarm();

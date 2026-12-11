@@ -19,7 +19,7 @@
   animation: p5-cat-bob 2.6s ease-in-out infinite;
 }
 
-.p5-fab img {
+.p5-fab .p5-cat {
   width: 5.2rem;
   height: 5.2rem;
   object-fit: cover;
@@ -31,12 +31,20 @@
   animation: p5-cat-sway 3.4s ease-in-out infinite;
 }
 
+.p5-fab-face {
+  position: relative;
+  display: block;
+  width: 5.2rem;
+  height: 5.2rem;
+  pointer-events: none;
+}
+
 .p5-fab:hover {
   transform: translateY(-4px) scale(1.04);
   animation-play-state: paused;
 }
 
-.p5-fab:hover img {
+.p5-fab:hover .p5-cat {
   animation-play-state: paused;
 }
 
@@ -46,11 +54,23 @@
   box-shadow: 2px 2px 0 #111;
 }
 
+.p5-santa-hat {
+  display: block;
+  position: absolute;
+  z-index: 2;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  background: transparent;
+  object-fit: contain;
+  pointer-events: none;
+}
+
 .p5-fab-x {
   position: absolute;
   top: -0.4rem;
   right: -0.4rem;
-  z-index: 2;
+  z-index: 4;
   width: 1.35rem;
   height: 1.35rem;
   display: grid;
@@ -1991,7 +2011,11 @@ html[data-theme="scc"] .p5-dots i {
     bottom: max(0.7rem, env(safe-area-inset-bottom));
     right: max(0.55rem, env(safe-area-inset-right));
   }
-  .p5-fab img {
+  .p5-fab .p5-cat {
+    width: 4.5rem;
+    height: 4.5rem;
+  }
+  .p5-fab-face {
     width: 4.5rem;
     height: 4.5rem;
   }
@@ -2014,7 +2038,7 @@ html[data-theme="scc"] .p5-dots i {
     right: calc(max(0.55rem, env(safe-area-inset-right)) + min(20.5rem, calc(100vw - 1rem)) + 0.4rem);
     bottom: max(0.7rem, env(safe-area-inset-bottom));
   }
-  .p5-fab[data-open="true"] img {
+  .p5-fab[data-open="true"] .p5-cat {
     width: 3.6rem;
     height: 3.6rem;
   }

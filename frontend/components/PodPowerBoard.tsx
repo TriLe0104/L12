@@ -526,8 +526,19 @@ export function PodPowerBoard({
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") setSummaryId(null);
     };
+    // Capture so a click on the overview still dismisses the panel when another
+    // handler stops the event. Rack columns toggle the panel themselves.
+    const onPointer = (e: PointerEvent) => {
+      const el = e.target instanceof Element ? e.target : null;
+      if (!el || el.closest(".pod-summary, .pod-rack")) return;
+      setSummaryId(null);
+    };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onPointer, true);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onPointer, true);
+    };
   }, [summaryId]);
 
   const summary = inv.find((rack) => rack.id === summaryId) || null;

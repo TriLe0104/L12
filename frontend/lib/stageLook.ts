@@ -1,8 +1,9 @@
 import * as THREE from "three";
 
 import { readStageBg, type StageBg } from "@/lib/stageBg";
+import { mountWorkshop } from "@/lib/stageWorkshop";
 
-export type StageTheme = "meow" | "scc";
+export type StageTheme = "meow" | "scc" | "christmas";
 
 type Look = {
   bg: number;
@@ -79,6 +80,30 @@ export const STAGE_LOOK: Record<StageTheme, Look> = {
     gridMinor: 0xdbe3ee,
     horizon: { top: "#c5d7ee", teal: "#d5e4f4", ember: "#f6e2c4", ground: "#e7eef6" },
   },
+  christmas: {
+    bg: 0xd5e3ee,
+    fog: 0xd4e2ee,
+    hemiSky: 0xf4f8ff,
+    hemiGround: 0xc5d0dc,
+    hemiInt: 0.95,
+    key: 0xfff6ee,
+    keyInt: 1.25,
+    keyPos: [14, 22, 12],
+    fill: 0x9eb8cc,
+    fillInt: 0.38,
+    fillPos: [-16, 8, -6],
+    rim: 0xd0121c,
+    rimInt: 0.22,
+    rimPos: [-6, 3, -14],
+    face: 0xffffff,
+    faceInt: 0.72,
+    facePos: [2.2, 4.4, 7.5],
+    exposure: 1.04,
+    floor: 0xeef3f8,
+    gridMajor: 0xb7c6d4,
+    gridMinor: 0xd5e1ea,
+    horizon: { top: "#1b3358", teal: "#8eabc4", ember: "#ffb067", ground: "#e7eef4" },
+  },
 };
 
 /** Previous flat black stage. Horizon stays hidden so ACES does not crush a fake ground line. */
@@ -144,7 +169,9 @@ export function currentLook(theme: StageTheme): Look {
 }
 
 export function readStageTheme(): StageTheme {
-  return document.documentElement.getAttribute("data-theme") === "scc" ? "scc" : "meow";
+  const theme = document.documentElement.getAttribute("data-theme");
+  if (theme === "scc" || theme === "christmas") return theme;
+  return "meow";
 }
 
 function horizonTexture(horizon: Look["horizon"]) {
@@ -231,9 +258,6 @@ function buildRoom(radius: number) {
       bar.position.set(x, roomH - 0.22, z);
       room.add(bar);
     }
-    const lamp = new THREE.PointLight(0xfff4e4, 18, 14, 2);
-    lamp.position.set(0, roomH - 0.55, z);
-    room.add(lamp);
   }
   const trayMat = keepM(new THREE.MeshStandardMaterial({ color: 0x1c242c, metalness: 0.55, roughness: 0.4 }));
   for (const x of [-6.4, 6.4]) {
@@ -287,7 +311,7 @@ export function mountStage(scene: THREE.Scene, theme: StageTheme, radius: number
   const face = new THREE.DirectionalLight(look.face, look.faceInt);
   face.position.set(...look.facePos);
 
-  const geo = new THREE.SphereGeometry(radius, 48, 32);
+  const geo = new THREE.SphereGeometry(radius, 24, 16);
   const mat = new THREE.MeshBasicMaterial({
     map: horizonTexture(look.horizon),
     side: THREE.BackSide,
@@ -299,15 +323,48 @@ export function mountStage(scene: THREE.Scene, theme: StageTheme, radius: number
   horizon.renderOrder = -1;
   horizon.raycast = () => {};
   horizon.visible = readStageBg() === "dusk";
+  scene.add(hemi, key, fill, rim, face, horizon);
 
-  const room = buildRoom(radius);
-  scene.add(hemi, key, fill, rim, face, horizon, room.room);
+  let room: ReturnType<typeof buildRoom> | null = null;
+  let workshop: ReturnType<typeof mountWorkshop> | null = null;
+  let painted = 0;
+  let themeNow = theme;
+
+  const syncEnv = () => {
+    const bg = readStageBg();
+    if (themeNow === "christmas" && bg === "dusk") {
+      if (!workshop) {
+        workshop = mountWorkshop(radius);
+        scene.add(workshop.group);
+      }
+      workshop.setVisible(true);
+    } else if (workshop) {
+      workshop.setVisible(false);
+    }
+    if (bg === "datacenter") {
+      if (!room) {
+        room = buildRoom(radius);
+        scene.add(room.room);
+      }
+      room.room.visible = true;
+    } else if (room) {
+      room.room.visible = false;
+    }
+  };
 
   return {
     follow(camera) {
       horizon.position.copy(camera.position);
+      painted += 1;
+      // First call is the first render. Build the yard on the next frame
+      // so the racks paint before those geometries and shaders exist.
+      if (painted > 1) syncEnv();
+      if (!workshop) return;
+      workshop.group.position.set(camera.position.x, 0, camera.position.z);
+      workshop.tick();
     },
     apply(next) {
+      themeNow = next;
       const bg = readStageBg();
       const row = stageLook(next, bg);
       if (scene.background instanceof THREE.Color) scene.background.setHex(row.bg);
@@ -329,15 +386,17 @@ export function mountStage(scene: THREE.Scene, theme: StageTheme, radius: number
       mat.map = map;
       mat.needsUpdate = true;
       horizon.visible = bg === "dusk";
-      room.room.visible = bg === "datacenter";
     },
     dispose() {
-      scene.remove(hemi, key, fill, rim, face, horizon, room.room);
+      scene.remove(hemi, key, fill, rim, face, horizon);
+      if (room) scene.remove(room.room);
+      if (workshop) scene.remove(workshop.group);
       geo.dispose();
       mat.map?.dispose();
       mat.dispose();
-      room.geos.forEach((item) => item.dispose());
-      room.mats.forEach((item) => item.dispose());
+      room?.geos.forEach((item) => item.dispose());
+      room?.mats.forEach((item) => item.dispose());
+      workshop?.dispose();
     },
   };
 }

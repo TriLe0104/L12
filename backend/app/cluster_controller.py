@@ -261,6 +261,49 @@ def read_file_bytes(path: str) -> tuple[bytes, str]:
     return _authed_bytes(f"/api/logs?{q}", timeout=20.0)
 
 
+_liveness_cache: dict[str, tuple[float, set[str], set[str]]] = {}
+_LIVENESS_TTL_S = 12.0
+
+
+def _macs(rows: Any) -> set[str]:
+    found: set[str] = set()
+    if not isinstance(rows, list):
+        return found
+    for row in rows:
+        if isinstance(row, dict):
+            mac = str(row.get("bmc_mac") or "").strip().lower()
+        else:
+            mac = str(row or "").strip().lower()
+        if mac:
+            found.add(mac)
+    return found
+
+
+def node_liveness(base: str | None = None) -> tuple[set[str], set[str]]:
+    """BMC MACs Argus currently calls alive, and those whose heartbeat has lapsed.
+
+    The lists are the controller's own threshold. A failed read keeps the last
+    answer so one slow PXE does not blank the table.
+    """
+    root = _base(base)
+    if not root:
+        return set(), set()
+    now = time.time()
+    hit = _liveness_cache.get(root)
+    if hit and now - hit[0] < _LIVENESS_TTL_S:
+        return set(hit[1]), set(hit[2])
+    try:
+        alive = _macs(_authed("GET", "/api/nodes/alive", timeout=6.0, base=root))
+        unalive = _macs(_authed("GET", "/api/nodes/unalive", timeout=6.0, base=root))
+    except Exception:
+        if hit:
+            return set(hit[1]), set(hit[2])
+        return set(), set()
+    unalive -= alive
+    _liveness_cache[root] = (now, alive, unalive)
+    return set(alive), set(unalive)
+
+
 def node_test_status(bmc_mac: str) -> Any:
     q = urllib.parse.urlencode({"bmc_mac": bmc_mac})
     return _authed("GET", f"/api/nodes/test_status?{q}")

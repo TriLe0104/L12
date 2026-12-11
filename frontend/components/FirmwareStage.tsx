@@ -7,8 +7,9 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import type { CameraFly } from "@/lib/cameraFly";
 import { holdOrbit, releaseOrbit, stepCameraFly } from "@/lib/cameraFly";
 import type { FloorNode } from "@/lib/firmware";
-import { STAGE_BG_EVENT, ensureStageBg } from "@/lib/stageBg";
+import { STAGE_BG_EVENT, ensureStageBg, readStageBg } from "@/lib/stageBg";
 import { currentLook, mountStage, readStageTheme } from "@/lib/stageLook";
+import { createWebGLRenderer, releaseRenderer } from "@/lib/webglRenderer";
 
 const RACK_W = 0.72;
 const RACK_D = 1.08;
@@ -103,6 +104,10 @@ export function FirmwareStage({
   toggleNodeRef.current = onToggleNode;
 
   const rackSig = racks.map((rack) => rack.id).join("|");
+  const pokeRef = useRef<() => void>(() => {});
+  useEffect(() => {
+    pokeRef.current();
+  });
 
   useEffect(() => {
     const host = hostRef.current;
@@ -118,8 +123,10 @@ export function FirmwareStage({
     const hallZ = Math.max(6.8, span * 0.9 + 4.8);
     const camera = new THREE.PerspectiveCamera(42, 1, 0.08, 80);
     camera.position.set(0, 2.5, hallZ);
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    const dpr = window.devicePixelRatio || 1;
+    const renderer = createWebGLRenderer({ antialias: dpr < 1.5 });
+    if (!renderer) return;
+    renderer.setPixelRatio(Math.min(dpr, 1.5));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = look0.exposure;
@@ -201,6 +208,7 @@ export function FirmwareStage({
     gridMats.forEach((m) => mat(m));
     scene.add(grid);
 
+    let requestFrame = () => {};
     const applyLook = () => {
       const look = currentLook(readStageTheme());
       rig.apply(readStageTheme());
@@ -209,6 +217,7 @@ export function FirmwareStage({
       const gm = Array.isArray(grid.material) ? grid.material : [grid.material];
       if (gm[0]) (gm[0] as THREE.LineBasicMaterial).color.setHex(look.gridMajor);
       if (gm[1]) (gm[1] as THREE.LineBasicMaterial).color.setHex(look.gridMinor);
+      requestFrame();
     };
     const themeWatch = new MutationObserver(applyLook);
     themeWatch.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
@@ -404,6 +413,7 @@ export function FirmwareStage({
       const mapped = benchFace.material as THREE.MeshBasicMaterial;
       mapped.map = tex;
       mapped.needsUpdate = true;
+      requestFrame();
     });
 
     const partSpecs = [
@@ -597,9 +607,15 @@ export function FirmwareStage({
     const ro = new ResizeObserver(resize);
     ro.observe(host);
 
+    const homeScratch = new THREE.Vector3(0.9, 0.9, 1.15);
+    const wpScratch = new THREE.Vector3();
+    const fromScratch = new THREE.Vector3();
+    const destScratch = new THREE.Vector3();
+    let sliding = false;
     const tick = () => {
       const dt = Math.min(0.05, clock.getDelta());
       const now = clock.elapsedTime;
+      sliding = false;
       const selectedRacks = new Set(selRackRef.current);
       const selectedNodes = new Set(selNodeRef.current);
       const openId = selectedRacks.size === 1 ? [...selectedRacks][0] : null;
@@ -632,6 +648,7 @@ export function FirmwareStage({
         const slide = Number(obj.userData.slide) || 0;
         const next = slide + (goal - slide) * 0.16;
         obj.userData.slide = next;
+        if (Math.abs(next - goal) > 0.004 || (on && now < wait)) sliding = true;
         obj.position.z = Number(obj.userData.homeZ) + next * 0.92;
         const gap = obj.userData.gap as THREE.Mesh | undefined;
         if (gap) gap.visible = next > 0.25;
@@ -647,7 +664,12 @@ export function FirmwareStage({
       });
 
       const goalT = benchNode ? 1 : 0;
-      benchT += (goalT - benchT) * 0.07;
+      if (Math.abs(goalT - benchT) > 0.002) {
+        sliding = true;
+        benchT += (goalT - benchT) * 0.07;
+      } else {
+        benchT = goalT;
+      }
       bench.visible = benchT > 0.03;
       bench.traverse((obj) => {
         if (obj.userData?.isLeg) obj.visible = benchT > 0.72;
@@ -655,21 +677,20 @@ export function FirmwareStage({
       // The hall racks sit in the same frame as the bench. Hide them once the
       // sled has left the rack so the parts and their labels are the picture.
       root.visible = !(benchNode && benchT > 0.4);
-      let home = new THREE.Vector3(0.9, 0.9, 1.15);
+      const home = homeScratch;
+      home.set(0.9, 0.9, 1.15);
       let slotObj: THREE.Object3D | null = null;
       root.traverse((obj) => {
         if (obj.userData?.nodeId === benchNode) slotObj = obj;
       });
       const openRack = root.children.find((g) => g.userData.rackId === openId);
       if (openRack) {
-        const wp = new THREE.Vector3();
-        openRack.getWorldPosition(wp);
-        home = new THREE.Vector3(wp.x + 2.35, 0.72, wp.z + 1.55);
+        openRack.getWorldPosition(wpScratch);
+        home.set(wpScratch.x + 2.35, 0.72, wpScratch.z + 1.55);
       }
       if (slotObj && benchT < 0.98) {
-        const from = new THREE.Vector3();
-        (slotObj as THREE.Object3D).getWorldPosition(from);
-        bench.position.lerpVectors(from, home, Math.min(1, benchT * 1.15));
+        (slotObj as THREE.Object3D).getWorldPosition(fromScratch);
+        bench.position.lerpVectors(fromScratch, home, Math.min(1, benchT * 1.15));
       } else {
         bench.position.copy(home);
       }
@@ -690,9 +711,9 @@ export function FirmwareStage({
         g.visible = allowed && pop > 0.05;
         const hot = id === hotKey;
         const picked = pickedParts.includes(id) || (id === "nic" && pickedParts.includes("nic_mode"));
-        const dest = (g.userData.home as THREE.Vector3).clone();
-        dest.y += hot ? 0.06 : 0;
-        g.position.copy(dest).multiplyScalar(pop);
+        destScratch.copy(g.userData.home as THREE.Vector3);
+        if (hot) destScratch.y += 0.06;
+        g.position.copy(destScratch).multiplyScalar(pop);
         g.traverse((ch) => {
           if (ch.userData?.isRim) {
             ch.visible = picked || hot;
@@ -726,16 +747,48 @@ export function FirmwareStage({
           holdOrbit(controls);
         }
       }
+      let damping = false;
       if (fly) {
         if (!stepCameraFly(camera, controls, fly, dt)) fly = null;
-      } else {
-        controls.update();
       }
+      if (!fly) damping = controls.update();
       rig.follow(camera);
       renderer.render(scene, camera);
+      const drifting = readStageTheme() === "christmas" && readStageBg() === "dusk";
+      if (stopped) loopOn = false;
+      else if (fly || damping || sliding) raf = requestAnimationFrame(tick);
+      else if (drifting) {
+        snowTimer = window.setTimeout(() => {
+          snowTimer = 0;
+          if (stopped) loopOn = false;
+          else raf = requestAnimationFrame(tick);
+        }, 32);
+      } else loopOn = false;
+    };
+    let loopOn = false;
+    let stopped = false;
+    let raf = 0;
+    let snowTimer = 0;
+    const kick = () => {
+      if (stopped || dead) return;
+      if (snowTimer) {
+        window.clearTimeout(snowTimer);
+        snowTimer = 0;
+        loopOn = false;
+      }
+      if (loopOn) return;
+      loopOn = true;
+      clock.getDelta();
       raf = requestAnimationFrame(tick);
     };
-    let raf = requestAnimationFrame(tick);
+    requestFrame = kick;
+    pokeRef.current = kick;
+    const onControl = () => kick();
+    controls.addEventListener("start", onControl);
+    controls.addEventListener("change", onControl);
+    const onWheelKick = () => kick();
+    renderer.domElement.addEventListener("wheel", onWheelKick, { passive: true });
+    kick();
 
     const hit = (event: PointerEvent) => {
       const rect = renderer.domElement.getBoundingClientRect();
@@ -765,10 +818,12 @@ export function FirmwareStage({
       return null;
     };
     const onDown = (event: PointerEvent) => {
+      kick();
       downX = event.clientX;
       downY = event.clientY;
     };
     const onUp = (event: PointerEvent) => {
+      kick();
       if (Math.hypot(event.clientX - downX, event.clientY - downY) > 6) return;
       const found = hit(event);
       if (!found) return;
@@ -777,6 +832,7 @@ export function FirmwareStage({
       else toggleRackRef.current(found.id);
     };
     const onMove = (event: PointerEvent) => {
+      kick();
       const found = hit(event);
       pointerNode = found?.kind === "node" ? found.id : null;
       pointerRack = found?.kind === "rack" ? found.id : found?.kind === "node" ? found.rackId || null : null;
@@ -790,7 +846,15 @@ export function FirmwareStage({
     return () => {
       camPose.current = { p: camera.position.clone(), t: controls.target.clone() };
       dead = true;
+      stopped = true;
+      loopOn = false;
+      pokeRef.current = () => {};
+      requestFrame = () => {};
+      if (snowTimer) window.clearTimeout(snowTimer);
       cancelAnimationFrame(raf);
+      controls.removeEventListener("start", onControl);
+      controls.removeEventListener("change", onControl);
+      renderer.domElement.removeEventListener("wheel", onWheelKick);
       themeWatch.disconnect();
       window.removeEventListener(STAGE_BG_EVENT, applyLook);
       rig.dispose();
@@ -805,8 +869,7 @@ export function FirmwareStage({
       rackTex?.dispose();
       faceMat.dispose();
       rackMat.dispose();
-      renderer.dispose();
-      renderer.domElement.remove();
+      releaseRenderer(renderer);
     };
     // Selection and the node list are read from refs. Rebuilding this scene
     // on a click put the camera back in the hall and played the dolly again.

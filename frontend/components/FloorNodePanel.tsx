@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 
 import { api } from "@/lib/api";
-import type { ClusterHealthNode, ClusterRack } from "@/lib/cluster";
+import { formatSampleTime, type ClusterHealthNode, type ClusterRack } from "@/lib/cluster";
 import { matchArgusRack, nodesFromComponents, type FloorNode, type FwArgusRack } from "@/lib/firmware";
 
 function parseNode(nodeId: string): { kind: "compute" | "switch"; slot: number } | null {
@@ -142,6 +142,7 @@ export function FloorNodePanel({
           <div>
             <dt>System</dt>
             <dd>{live.system?.model || live.product || live.serial}</dd>
+            {formatSampleTime(live.system?.read_at) ? <small className="telem-stamp">{formatSampleTime(live.system?.read_at)}</small> : null}
             {live.serial ? <small>{live.serial}</small> : null}
             {live.vendor ? <small>{live.vendor}</small> : null}
           </div>
@@ -153,6 +154,7 @@ export function FloorNodePanel({
               {live.leak.status === "ok" ? "Dry" : live.leak.status}
               {live.leak.total ? ` · ${live.leak.ok ?? 0}/${live.leak.total}` : ""}
             </dd>
+            {formatSampleTime(live.leak.read_at) ? <small className="telem-stamp">{formatSampleTime(live.leak.read_at)}</small> : null}
           </div>
         ) : null}
         {hottest || inlet || exhaust ? (
@@ -161,6 +163,7 @@ export function FloorNodePanel({
             <dd data-status={th?.status}>
               {hottest ? `${hottest}${th?.hottest ? ` · ${th.hottest}` : ""}` : "—"}
             </dd>
+            {formatSampleTime(th?.read_at) ? <small className="telem-stamp">{formatSampleTime(th?.read_at)}</small> : null}
             {inlet || exhaust ? (
               <small>
                 {inlet ? `Inlet ${inlet}` : ""}
@@ -174,6 +177,7 @@ export function FloorNodePanel({
           <div>
             <dt>Power</dt>
             <dd data-status={live?.power?.status}>{watts || live?.power?.status}</dd>
+            {formatSampleTime(live?.power?.read_at) ? <small className="telem-stamp">{formatSampleTime(live?.power?.read_at)}</small> : null}
             {live?.power?.psu_count ? <small>{live.power.psu_count} PSU</small> : null}
           </div>
         ) : null}
@@ -185,6 +189,7 @@ export function FloorNodePanel({
                 ? `${live.fans.running}/${live.fans.count} running`
                 : live.fans?.status || "—"}
             </dd>
+            {formatSampleTime(live.fans?.read_at) ? <small className="telem-stamp">{formatSampleTime(live.fans.read_at)}</small> : null}
           </div>
         ) : null}
       </dl>

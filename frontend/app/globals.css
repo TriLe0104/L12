@@ -73,15 +73,11 @@ html {
   color-scheme: dark;
 }
 
+/* External monitors keep climbing. 1680px still starts at 16px, so a laptop
+   window matches the cap above. 2560px is about 20px, and 4K / ultrawide tops out at 24px. */
 @media (min-width: 1680px) {
   html {
-    font-size: clamp(15.5px, 0.45vw + 8.5px, 17.5px);
-  }
-}
-
-@media (min-width: 2200px) {
-  html {
-    font-size: clamp(16.5px, 0.32vw + 10px, 19px);
+    font-size: clamp(16px, 0.5vw + 7.6px, 24px);
   }
 }
 
@@ -145,6 +141,14 @@ textarea {
   gap: 0.55rem;
   line-height: 1;
   min-width: max-content;
+}
+
+.brand-hero-badge,
+.brand-badge {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  line-height: 0;
 }
 
 .brand-mark img,
@@ -395,11 +399,19 @@ button.nav-link {
 }
 
 .main:has(.cluster-app),
-.main:has(.maxlps-page) {
+.main:has(.maxlps-page),
+.main:has(.planner) {
   padding: 0;
   overflow: hidden;
   display: flex;
   flex-direction: column;
+}
+
+.main:has(.predict-page) {
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 0.75rem;
 }
 
 /* ---------------- page header ---------------- */
@@ -3700,11 +3712,11 @@ button.jobcard-thumb:focus-visible {
 .login-art {
   position: relative;
   overflow: hidden;
-  padding: 48px;
+  padding: 3rem;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  gap: 4px;
+  gap: 0.25rem;
   color: #eef2f6;
   background:
     radial-gradient(700px 420px at 24% 22%, rgba(225, 6, 0, 0.22), transparent 66%),
@@ -3714,6 +3726,10 @@ button.jobcard-thumb:focus-visible {
 .login-art img {
   position: relative;
   z-index: 1;
+}
+
+.login-art .brand-hero {
+  width: min(17.5rem, 100%);
 }
 
 .login-art .brand-hero-mark {
@@ -3755,18 +3771,19 @@ button.jobcard-thumb:focus-visible {
 .login-art p {
   position: relative;
   z-index: 1;
-  margin: 14px 0 0;
+  margin: 0.875rem 0 0;
   max-width: 40ch;
   color: #9fb0be;
-  font-size: 15px;
+  font-size: 0.9375rem;
   line-height: 1.5;
 }
 
 .login-form {
   display: flex;
   flex-direction: column;
+  align-items: center;
   justify-content: center;
-  padding: 48px clamp(28px, 6vw, 76px);
+  padding: 3rem clamp(1.75rem, 6vw, 4.75rem);
   background: var(--paper);
   color: var(--ink);
 }
@@ -3774,12 +3791,13 @@ button.jobcard-thumb:focus-visible {
 .auth-form {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 0.75rem;
+  width: min(100%, 46rem);
 }
 
 .auth-alt {
   margin: 0;
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--steel);
 }
 
@@ -3791,7 +3809,7 @@ button.jobcard-thumb:focus-visible {
 
 .login-form h2 {
   margin: 0;
-  font-size: 22px;
+  font-size: 1.375rem;
   font-weight: 800;
   letter-spacing: -0.02em;
 }
@@ -3799,8 +3817,8 @@ button.jobcard-thumb:focus-visible {
 .login-form label {
   display: flex;
   flex-direction: column;
-  gap: 5px;
-  font-size: 10px;
+  gap: 0.3rem;
+  font-size: 0.625rem;
   font-weight: 800;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -3809,32 +3827,39 @@ button.jobcard-thumb:focus-visible {
 
 .login-form .field,
 .login-form .btn {
-  height: 40px;
+  height: 2.5rem;
   width: 100%;
   justify-content: center;
 }
 
 .hint {
   font-family: var(--font-mono), monospace;
-  font-size: 11px;
+  font-size: 0.6875rem;
   color: var(--steel);
   line-height: 1.6;
 }
 
 .error {
-  font-size: 12.5px;
+  font-size: 0.78rem;
   color: var(--stop);
   font-weight: 600;
 }
 
 /* ---------------- login claw shred ---------------- */
+html[data-claw="on"] main.login {
+  visibility: hidden;
+}
+
+html[data-claw="on"] .claw-clone main.login {
+  visibility: visible;
+}
+
 .claw-stage {
   position: fixed;
   inset: 0;
   z-index: 200;
   pointer-events: none;
   overflow: hidden;
-  perspective: 1600px;
   opacity: 0;
   visibility: hidden;
   background: #050505;
@@ -3842,10 +3867,19 @@ button.jobcard-thumb:focus-visible {
 
 .claw-stage[data-phase="armed"],
 .claw-stage[data-phase="slash"],
-.claw-stage[data-phase="shred"] {
+.claw-stage[data-phase="shred"],
+.claw-stage[data-phase="cover"] {
   opacity: 1;
   visibility: visible;
   pointer-events: auto;
+  transition: none;
+}
+
+.claw-stage[data-phase="out"] {
+  opacity: 0;
+  visibility: visible;
+  pointer-events: none;
+  transition: opacity 0.42s ease;
 }
 
 .claw-power {
@@ -3858,13 +3892,15 @@ button.jobcard-thumb:focus-visible {
 }
 
 .claw-stage[data-phase="slash"] .claw-power {
-  opacity: 0.2;
-  transition: opacity 0.35s ease;
+  opacity: 0.45;
+  transition: opacity 0.55s linear;
 }
 
-.claw-stage[data-phase="shred"] .claw-power {
+.claw-stage[data-phase="shred"] .claw-power,
+.claw-stage[data-phase="cover"] .claw-power,
+.claw-stage[data-phase="out"] .claw-power {
   opacity: 1;
-  transition: opacity 0.45s ease;
+  transition: opacity 0.7s linear;
 }
 
 .claw-power-fill rect {
@@ -3879,8 +3915,8 @@ button.jobcard-thumb:focus-visible {
   transform: scaleY(0.08);
 }
 
-.claw-stage[data-phase="shred"] .claw-hall {
-  animation: hall-fill 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+.claw-stage[data-falling="true"] .claw-hall {
+  animation: hall-fill 0.85s cubic-bezier(0.22, 0.8, 0.28, 1) forwards;
 }
 
 @keyframes hall-fill {
@@ -3911,7 +3947,6 @@ button.jobcard-thumb:focus-visible {
   stroke-linecap: round;
   stroke-dasharray: 40 80;
   animation: spark-run 0.7s linear infinite;
-  filter: drop-shadow(0 0 4px #e10600);
 }
 
 .claw-power-nodes circle {
@@ -3952,11 +3987,12 @@ button.jobcard-thumb:focus-visible {
   position: absolute;
   inset: 0;
   overflow: hidden;
-  background: #070707;
+  background: transparent;
   clip-path: var(--clip);
-  transform-origin: 50% 40%;
-  will-change: transform, opacity;
+  transform: translate3d(0, 0, 0);
+  transform-origin: 50% 42%;
   z-index: 1;
+  backface-visibility: hidden;
 }
 
 .claw-clone {
@@ -3972,9 +4008,17 @@ button.jobcard-thumb:focus-visible {
   pointer-events: none;
 }
 
-.claw-stage[data-phase="shred"] .claw-pane {
-  animation: shard-fall 0.95s cubic-bezier(0.55, 0.06, 0.9, 0.35) forwards;
+.claw-clone *,
+.claw-clone *::before,
+.claw-clone *::after {
+  animation: none !important;
+  transition: none !important;
+}
+
+.claw-stage[data-falling="true"] .claw-pane {
+  animation: shard-fall 1.48s linear forwards;
   animation-delay: var(--delay);
+  will-change: transform;
 }
 
 @keyframes shard-fall {
@@ -3982,9 +4026,21 @@ button.jobcard-thumb:focus-visible {
     transform: translate3d(0, 0, 0) rotate(0deg);
     opacity: 1;
   }
+  18% {
+    transform: translate3d(calc(var(--dx) * 0.03), 2vh, 0) rotate(calc(var(--rot) * 0.05));
+    opacity: 1;
+  }
+  42% {
+    transform: translate3d(calc(var(--dx) * 0.16), 14vh, 0) rotate(calc(var(--rot) * 0.2));
+    opacity: 1;
+  }
+  68% {
+    transform: translate3d(calc(var(--dx) * 0.46), 42vh, 0) rotate(calc(var(--rot) * 0.5));
+    opacity: 1;
+  }
   100% {
-    transform: translate3d(var(--dx), 118vh, 80px) rotate(var(--rot));
-    opacity: 0.15;
+    transform: translate3d(var(--dx), 112vh, 0) rotate(var(--rot));
+    opacity: 0;
   }
 }
 
@@ -3998,7 +4054,6 @@ button.jobcard-thumb:focus-visible {
   stroke: #e10600;
   stroke-width: 0.7;
   stroke-linecap: round;
-  filter: drop-shadow(0 0 7px rgba(225, 6, 0, 0.9));
   opacity: 0;
 }
 
@@ -4014,33 +4069,32 @@ button.jobcard-thumb:focus-visible {
   opacity: 0.8;
 }
 
-.claw-stage[data-phase="slash"] .claw-slashes,
-.claw-stage[data-phase="shred"] .claw-slashes {
+.claw-stage[data-swipe="true"] .claw-slashes {
   opacity: 1;
 }
 
-.claw-stage[data-phase="slash"] .claw-slashes path {
+.claw-stage[data-swipe="true"] .claw-slashes path {
   stroke-dasharray: 180;
   stroke-dashoffset: 180;
-  animation: claw-draw 0.42s cubic-bezier(0.2, 0.7, 0.2, 1) forwards;
+  animation: claw-draw 0.64s cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
 }
 
-.claw-stage[data-phase="slash"] .claw-slashes path:nth-child(2) {
+.claw-stage[data-swipe="true"] .claw-slashes path:nth-child(2) {
   animation-delay: 0.05s;
 }
-.claw-stage[data-phase="slash"] .claw-slashes path:nth-child(3) {
+.claw-stage[data-swipe="true"] .claw-slashes path:nth-child(3) {
   animation-delay: 0.08s;
 }
-.claw-stage[data-phase="slash"] .claw-slashes path:nth-child(4) {
+.claw-stage[data-swipe="true"] .claw-slashes path:nth-child(4) {
   animation-delay: 0.12s;
 }
-.claw-stage[data-phase="slash"] .claw-slashes path:nth-child(5) {
+.claw-stage[data-swipe="true"] .claw-slashes path:nth-child(5) {
   animation-delay: 0.16s;
 }
 
-.claw-stage[data-phase="shred"] .claw-slashes {
+.claw-stage[data-falling="true"] .claw-slashes {
   opacity: 0;
-  transition: opacity 0.35s ease;
+  transition: opacity 0.4s ease;
 }
 
 @keyframes claw-draw {
@@ -4062,21 +4116,26 @@ button.jobcard-thumb:focus-visible {
   transform: translate3d(20%, -40%, 0) rotate(-42deg) scale(0.8);
 }
 
-.claw-stage[data-phase="slash"] .claw-paw {
-  animation: claw-swipe 0.56s cubic-bezier(0.18, 0.82, 0.2, 1) forwards;
+.claw-stage[data-swipe="true"] .claw-paw {
+  animation: claw-swipe 0.96s cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
 }
 
 @keyframes claw-swipe {
   0% {
     opacity: 0;
-    transform: translate3d(24%, -46%, 0) rotate(-48deg) scale(0.74);
+    transform: translate3d(22%, -44%, 0) rotate(-46deg) scale(0.78);
   }
   16% {
     opacity: 1;
+    transform: translate3d(6%, -16%, 0) rotate(-36deg) scale(0.94);
+  }
+  48% {
+    opacity: 1;
+    transform: translate3d(-18%, 12%, 0) rotate(-24deg) scale(1.04);
   }
   100% {
-    opacity: 0.18;
-    transform: translate3d(-58%, 58%, 0) rotate(-12deg) scale(1.22);
+    opacity: 0;
+    transform: translate3d(-56%, 58%, 0) rotate(-12deg) scale(1.14);
   }
 }
 
@@ -4156,9 +4215,14 @@ button.jobcard-thumb:focus-visible {
 
 @media (max-width: 780px) {
   .shell,
+  .shell:has(.rail:hover),
+  .shell:has(.rail:focus-within),
   html[data-theme="scc"] .shell,
   html[data-theme="scc"] .shell:has(.rail:hover),
-  html[data-theme="scc"] .shell:has(.rail:focus-within) {
+  html[data-theme="scc"] .shell:has(.rail:focus-within),
+  html[data-theme="christmas"] .shell,
+  html[data-theme="christmas"] .shell:has(.rail:hover),
+  html[data-theme="christmas"] .shell:has(.rail:focus-within) {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: 2.75rem auto minmax(0, 1fr);
   }
@@ -5436,7 +5500,8 @@ button.jobcard-thumb:focus-visible {
 
   .main,
   .main:has(.cluster-app),
-  .main:has(.maxlps-page) {
+  .main:has(.maxlps-page),
+  .main:has(.planner) {
     padding: 0;
     overflow: visible;
   }

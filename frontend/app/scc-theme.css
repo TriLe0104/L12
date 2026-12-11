@@ -330,7 +330,7 @@ html[data-theme="scc"] .provision-empty p,
 html[data-theme="scc"] .provision-empty span,
 html[data-theme="scc"] .prov-tree em,
 html[data-theme="scc"] .inv-group,
-html[data-theme="scc"] .inv-leaf td:first-child,
+html[data-theme="scc"] .inv-leaf .prov-name,
 html[data-theme="scc"] .field-label,
 html[data-theme="scc"] .cluster-tabs button {
   color: var(--ink);
@@ -407,6 +407,7 @@ html[data-theme="scc"] .health-cats i[data-status="ok"] { color: #15803d; }
 html[data-theme="scc"] .health-cats i[data-status="warning"] { color: #b45309; }
 html[data-theme="scc"] .health-cats i[data-status="critical"] { color: #dc2626; }
 html[data-theme="scc"] .health-cats i[data-n="0"] { color: var(--steel); }
+html[data-theme="scc"] .status-line[data-status="warning"] { stroke: #b45309; }
 html[data-theme="scc"] .pod-node { background: #eef3fb; color: var(--steel); }
 html[data-theme="scc"] .pod-node em { color: var(--ink); }
 html[data-theme="scc"] .pod-node[data-status="ok"] { background: rgba(22, 163, 74, 0.12); color: #15803d; }

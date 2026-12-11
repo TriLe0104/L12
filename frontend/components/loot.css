@@ -1,0 +1,1063 @@
+.loot-account {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex: none;
+  height: 1.875rem;
+  padding: 0 0.1rem;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.rail-foot .icon-btn {
+  margin-left: 0;
+  flex: none;
+}
+
+.loot-points {
+  max-width: 0;
+  opacity: 0;
+  overflow: hidden;
+  font-size: 0.75rem;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  color: #ffe7a3;
+  white-space: nowrap;
+  transition: max-width 160ms var(--ease), opacity 140ms var(--ease);
+}
+
+.rail:hover .loot-points,
+.rail:focus-within .loot-points {
+  max-width: 6rem;
+  opacity: 1;
+}
+
+.loot-ico {
+  width: 1.35rem;
+  height: 1.35rem;
+  display: grid;
+  place-items: center;
+  color: #b99655;
+}
+
+.loot-ico svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  display: block;
+}
+
+.loot-account[data-ready="true"] .loot-ico {
+  color: #f6c453;
+  filter: drop-shadow(0 0 5px #f6c453);
+  animation: loot-ready 1.05s ease-in-out infinite;
+}
+
+.loot-menu {
+  position: fixed;
+  z-index: 80;
+  width: 11.5rem;
+  padding: 0.55rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  background: #221c33;
+  color: #fff6dc;
+  border: 2px solid #f6c453;
+  box-shadow: 4px 4px 0 #1a1a1a;
+}
+
+.loot-menu p {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.loot-menu button {
+  border: 2px solid #1a1a1a;
+  background: #f6c453;
+  color: #1a1a1a;
+  font-weight: 800;
+  padding: 0.4rem 0.45rem;
+  cursor: pointer;
+}
+
+.loot-menu button:disabled {
+  opacity: 0.4;
+  cursor: default;
+  background: #5c5348;
+  color: #e6e0d4;
+}
+
+.loot-menu-error {
+  color: #ffb4b4;
+  font-weight: 650;
+}
+
+.loot-dock-error {
+  position: static;
+  margin-top: 0.6rem;
+  padding: 0.35rem 0.5rem;
+  background: #fff;
+  border: 2px solid #9b1b24;
+  color: #9b1b24;
+  font-size: 0.75rem;
+}
+
+@keyframes loot-ready {
+  50% {
+    filter: drop-shadow(0 0 9px #fff6dc);
+    color: #fff6dc;
+  }
+}
+
+.loot-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 220;
+  background: rgba(0, 0, 0, 0.58);
+  overflow: hidden;
+}
+
+.loot-skip {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  z-index: 3;
+  border: 2px solid #1a1a1a;
+  background: #f7f1e4;
+  color: #1a1a1a;
+  padding: 0.35rem 0.7rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.loot-flash {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  background: #fff6dc;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.loot-stage[data-phase="open"] .loot-flash {
+  animation: loot-flash 0.42s linear;
+}
+
+.loot-shock {
+  position: absolute;
+  left: 50%;
+  bottom: 14%;
+  z-index: 4;
+  width: 7rem;
+  height: 7rem;
+  border: 8px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 24px #ffd0ea, inset 0 0 12px #fff;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.loot-stage[data-phase="open"] .loot-shock {
+  animation: loot-shock 0.48s ease-out forwards;
+}
+
+.loot-burst {
+  position: absolute;
+  left: 50%;
+  top: 28%;
+  width: 14rem;
+  height: 14rem;
+  border-radius: 50%;
+  transform: translate(-50%, -50%) scale(0.2);
+  background: radial-gradient(circle, #fff 0 16%, #ffd6ef 38%, rgba(255, 196, 80, 0.45) 62%, transparent 74%);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.loot-stage[data-phase="shake"] .loot-burst {
+  animation: loot-burst 0.34s steps(3, end);
+}
+
+.loot-stage[data-phase="open"] .loot-burst {
+  animation: loot-burst 0.42s steps(3, end);
+}
+
+.loot-beams {
+  position: absolute;
+  left: 50%;
+  bottom: 16%;
+  width: 0;
+  height: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.loot-beams i {
+  position: absolute;
+  bottom: 0;
+  height: 0;
+  opacity: 0;
+  transform-origin: 50% 100%;
+}
+
+.loot-beams i::after {
+  content: "";
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  top: 0;
+  height: 38%;
+  background: linear-gradient(180deg, transparent, #fff 42%, transparent);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.loot-beams i[data-side="l"],
+.loot-beams i[data-side="r"] {
+  width: 38vmin;
+  background: linear-gradient(180deg, rgba(244, 214, 160, 0.05), rgba(255, 214, 120, 0.72) 22%, rgba(196, 132, 58, 0.95));
+}
+
+.loot-beams i[data-side="l"] {
+  clip-path: polygon(8% 0, 62% 0, 100% 100%, 42% 100%);
+  transform: translateX(-34vmin);
+}
+
+.loot-beams i[data-side="r"] {
+  clip-path: polygon(38% 0, 92% 0, 58% 100%, 0 100%);
+  transform: translateX(6vmin);
+}
+
+.loot-beams i[data-side="c"] {
+  width: 20vmin;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.2), #fff 6%, #ffd0ea 28%, #ff4d88 70%, #fff6dc);
+  clip-path: polygon(22% 0, 78% 0, 100% 100%, 0 100%);
+  transform: translateX(-10vmin);
+  filter: drop-shadow(0 0 18px #ffd0ea);
+}
+
+.loot-stage[data-phase="open"] .loot-beams i,
+.loot-stage[data-phase="reveal"] .loot-beams i {
+  animation:
+    loot-beam 0.14s steps(2, jump-start) forwards,
+    loot-beam-flash 0.14s steps(2, end) infinite;
+}
+
+.loot-stage[data-phase="open"] .loot-beams i[data-side="l"],
+.loot-stage[data-phase="reveal"] .loot-beams i[data-side="l"] {
+  animation:
+    loot-beam 0.14s steps(2, jump-start) forwards,
+    loot-beam-sway-l 0.46s ease-in-out infinite,
+    loot-beam-flash 0.13s steps(2, end) infinite;
+}
+
+.loot-stage[data-phase="open"] .loot-beams i[data-side="c"],
+.loot-stage[data-phase="reveal"] .loot-beams i[data-side="c"] {
+  animation:
+    loot-beam 0.14s steps(2, jump-start) forwards,
+    loot-beam-sway-c 0.28s ease-in-out infinite,
+    loot-beam-flash 0.09s steps(2, end) infinite;
+}
+
+.loot-stage[data-phase="open"] .loot-beams i[data-side="r"],
+.loot-stage[data-phase="reveal"] .loot-beams i[data-side="r"] {
+  animation:
+    loot-beam 0.14s steps(2, jump-start) forwards,
+    loot-beam-sway-r 0.52s ease-in-out infinite,
+    loot-beam-flash 0.17s steps(2, end) infinite;
+}
+
+.loot-stage[data-phase="open"] .loot-beams i::after,
+.loot-stage[data-phase="reveal"] .loot-beams i::after {
+  animation: loot-beam-race 0.36s linear infinite;
+}
+
+.loot-stage[data-phase="open"] .loot-beams i[data-side="c"]::after,
+.loot-stage[data-phase="reveal"] .loot-beams i[data-side="c"]::after {
+  animation-delay: 0.1s;
+}
+
+.loot-stage[data-phase="open"] .loot-beams i[data-side="r"]::after,
+.loot-stage[data-phase="reveal"] .loot-beams i[data-side="r"]::after {
+  animation-delay: 0.2s;
+}
+
+.loot-spiral {
+  position: absolute;
+  left: 50%;
+  bottom: 14%;
+  width: min(26rem, 64vw);
+  height: 74vh;
+  transform: translateX(-50%);
+  z-index: 2;
+  overflow: visible;
+  opacity: 0;
+  pointer-events: none;
+  perspective: 640px;
+}
+
+.loot-helix-spin {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+}
+
+.loot-helix {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.loot-helix-back {
+  transform: rotateY(90deg);
+}
+
+.loot-spiral path {
+  fill: none;
+  stroke: #fff;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.loot-ribbon {
+  stroke-width: 22;
+  opacity: 0.95;
+  filter: drop-shadow(0 0 10px #fff);
+}
+
+.loot-ribbon-run {
+  stroke-width: 9;
+  stroke-dasharray: 28 40;
+  filter: drop-shadow(0 0 8px #fff6dc);
+}
+
+.loot-stage[data-phase="shake"] .loot-spiral,
+.loot-stage[data-phase="open"] .loot-spiral,
+.loot-stage[data-phase="reveal"] .loot-spiral {
+  animation: loot-spiral-in 0.22s steps(3, end) forwards;
+}
+
+.loot-stage[data-phase="shake"] .loot-helix-spin,
+.loot-stage[data-phase="open"] .loot-helix-spin,
+.loot-stage[data-phase="reveal"] .loot-helix-spin {
+  animation: loot-helix-spin 0.85s linear infinite;
+}
+
+.loot-stage[data-phase="shake"] .loot-ribbon-run,
+.loot-stage[data-phase="open"] .loot-ribbon-run,
+.loot-stage[data-phase="reveal"] .loot-ribbon-run {
+  animation: loot-line 0.26s linear infinite;
+}
+
+.loot-streaks {
+  position: absolute;
+  left: 50%;
+  bottom: 16%;
+  width: 0;
+  height: 72vh;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.loot-streaks i {
+  position: absolute;
+  bottom: 0;
+  width: 3px;
+  height: var(--tall);
+  background: linear-gradient(180deg, transparent, #fff 35%, rgba(255, 214, 240, 0.2));
+  opacity: 0;
+  filter: drop-shadow(0 0 4px #fff);
+}
+
+.loot-stage[data-phase="shake"] .loot-streaks i,
+.loot-stage[data-phase="open"] .loot-streaks i,
+.loot-stage[data-phase="reveal"] .loot-streaks i {
+  animation: loot-streak 0.48s linear infinite;
+}
+
+.loot-fw {
+  position: absolute;
+  left: 50%;
+  bottom: 18%;
+  width: 0;
+  height: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.loot-fw span {
+  position: absolute;
+  left: var(--bx);
+  top: var(--by);
+  width: 0;
+  height: 0;
+}
+
+.loot-fw i {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--size);
+  height: var(--size);
+  margin-left: calc(var(--size) / -2);
+  margin-top: calc(var(--size) / -2);
+  opacity: 0;
+}
+
+.loot-fw i[data-tone="white"],
+.loot-fw i[data-tone="pink"] {
+  background:
+    linear-gradient(var(--spark, #fff), var(--spark, #fff)) center / 2px 100% no-repeat,
+    linear-gradient(var(--spark, #fff), var(--spark, #fff)) center / 100% 2px no-repeat;
+  filter: drop-shadow(0 0 4px var(--spark, #fff));
+}
+
+.loot-fw i[data-tone="pink"] {
+  --spark: #f3d4ff;
+}
+
+.loot-fw i[data-tone="bloom"] {
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 0 20%, #ffd0ea 46%, transparent 72%);
+}
+
+.loot-stage[data-phase="shake"] .loot-fw i,
+.loot-stage[data-phase="open"] .loot-fw i,
+.loot-stage[data-phase="reveal"] .loot-fw i {
+  animation: loot-fw 0.62s cubic-bezier(0.05, 0.8, 0.2, 1) infinite;
+}
+
+.loot-fountain {
+  position: absolute;
+  left: 50%;
+  bottom: 20%;
+  width: 0;
+  height: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.loot-fountain i {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: block;
+  width: var(--size);
+  height: var(--size);
+  opacity: 0;
+}
+
+.loot-fountain i[data-kind="coin"] {
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 32%, #fff6dc, #f6c453 46%, #a8742a 78%, #6a4218);
+  box-shadow: 0 0 0 1px #6a4218;
+}
+
+.loot-fountain i[data-kind="silver"] {
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 32%, #fff, #e4e8f0 48%, #9aa1b0 80%, #5c6472);
+  box-shadow: 0 0 0 1px #3d4454;
+}
+
+.loot-fountain i[data-kind="book"] {
+  width: calc(var(--size) * 0.8);
+  height: calc(var(--size) * 1.15);
+  background: linear-gradient(90deg, #1a1a1a 0 12%, #f4f0e6 12% 100%);
+  box-shadow: inset 0 0 0 2px #1a1a1a;
+}
+
+.loot-fountain i[data-kind="star"] {
+  background:
+    linear-gradient(#fff, #fff) center / 2px 100% no-repeat,
+    linear-gradient(#fff, #fff) center / 100% 2px no-repeat;
+  filter: drop-shadow(0 0 4px #fff);
+}
+
+.loot-fountain i[data-kind="star"][data-tone="pink"] {
+  background:
+    linear-gradient(#f3d4ff, #f3d4ff) center / 2px 100% no-repeat,
+    linear-gradient(#f3d4ff, #f3d4ff) center / 100% 2px no-repeat;
+  filter: drop-shadow(0 0 4px #e7c8ff);
+}
+
+.loot-stage[data-phase="shake"] .loot-fountain i,
+.loot-stage[data-phase="open"] .loot-fountain i,
+.loot-stage[data-phase="reveal"] .loot-fountain i {
+  animation: loot-fountain 0.48s cubic-bezier(0.05, 0.85, 0.2, 1) forwards;
+}
+
+.loot-stage[data-phase="open"] .loot-fountain i[data-kind="star"],
+.loot-stage[data-phase="reveal"] .loot-fountain i[data-kind="star"] {
+  animation:
+    loot-fountain 0.48s cubic-bezier(0.05, 0.85, 0.2, 1) forwards,
+    loot-twinkle 0.7s ease-in-out 0.48s infinite;
+}
+
+.loot-solo {
+  position: absolute;
+  left: 50%;
+  top: 18%;
+  z-index: 4;
+  width: min(16rem, 78vw);
+  transform: translateX(-50%);
+}
+
+.loot-fan {
+  position: absolute;
+  left: 50%;
+  top: 5%;
+  z-index: 4;
+  width: min(70rem, 96vw);
+  transform: translateX(-50%);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.55rem;
+  max-height: 58vh;
+  overflow: auto;
+  pointer-events: none;
+}
+
+.loot-stage[data-phase="reveal"] .loot-fan {
+  pointer-events: auto;
+}
+
+.loot-reward {
+  padding: 0.75rem 0.75rem 0.7rem;
+  background: #f7f1e4;
+  border: 3px solid #1a1a1a;
+  box-shadow: 6px 6px 0 #1a1a1a;
+  text-align: center;
+  color: #1a1a1a;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.loot-solo .loot-reward {
+  width: 100%;
+}
+
+.loot-fan .loot-reward {
+  width: 8.4rem;
+  box-shadow: 3px 3px 0 #1a1a1a;
+}
+
+.loot-stage[data-phase="reveal"] .loot-solo .loot-reward {
+  opacity: 1;
+  pointer-events: auto;
+  animation: loot-card-in 0.42s cubic-bezier(0.15, 1.25, 0.3, 1) both;
+}
+
+.loot-stage[data-phase="reveal"] .loot-fan .loot-reward {
+  opacity: 1;
+  pointer-events: auto;
+  animation: loot-card-pop 0.36s cubic-bezier(0.15, 1.2, 0.3, 1) both;
+}
+
+.loot-reward h3 {
+  margin: 0.25rem 0 0;
+  font-size: 1.25rem;
+}
+
+.loot-kicker {
+  margin: 0;
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-weight: 800;
+  color: var(--tier, #1a1a1a);
+}
+
+.loot-tier {
+  margin: 0.15rem 0 0.7rem;
+  font-size: 0.8rem;
+  color: #5c564e;
+}
+
+.loot-card-art {
+  height: 5.5rem;
+  display: grid;
+  place-items: center;
+}
+
+.loot-card-art img,
+.loot-card-art svg {
+  width: 4.6rem;
+  height: 4.6rem;
+  object-fit: contain;
+}
+
+.loot-card-actions {
+  display: flex;
+  justify-content: center;
+  gap: 0.45rem;
+}
+
+.loot-wear {
+  background: var(--tier, #e6b34d);
+  border-color: #1a1a1a;
+}
+
+.loot-chest {
+  position: absolute;
+  left: 50%;
+  bottom: 2%;
+  z-index: 3;
+  width: min(17rem, 46vw);
+  transform: translateX(-50%);
+}
+
+.loot-stage[data-phase="shake"] .loot-chest {
+  animation: loot-shake 0.05s steps(2, end) infinite;
+}
+
+.loot-stage[data-phase="open"] .loot-chest {
+  animation: loot-pop 0.28s cubic-bezier(0.1, 1.5, 0.3, 1) both;
+}
+
+.loot-stage[data-phase="open"] {
+  animation: loot-jolt 0.28s steps(2, end);
+}
+
+.loot-chest svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  filter: drop-shadow(0 8px 0 rgba(0, 0, 0, 0.25));
+}
+
+@keyframes loot-pop {
+  0% {
+    transform: translateX(-50%) scale(1);
+  }
+  35% {
+    transform: translateX(-50%) scale(1.34);
+  }
+  100% {
+    transform: translateX(-50%) scale(1);
+  }
+}
+
+@keyframes loot-jolt {
+  20% {
+    transform: translate(8px, -5px);
+  }
+  50% {
+    transform: translate(-10px, 4px);
+  }
+  75% {
+    transform: translate(5px, -2px);
+  }
+  100% {
+    transform: translate(0, 0);
+  }
+}
+
+@keyframes loot-flash {
+  0%,
+  32% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes loot-shock {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, 50%) scale(0.35);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, 50%) scale(8);
+  }
+}
+
+@keyframes loot-shake {
+  0% {
+    transform: translateX(-50%) translateY(0) rotate(0deg);
+  }
+  25% {
+    transform: translateX(calc(-50% - 16px)) translateY(-9px) rotate(-4deg);
+  }
+  50% {
+    transform: translateX(calc(-50% + 16px)) translateY(4px) rotate(4deg);
+  }
+  75% {
+    transform: translateX(calc(-50% - 9px)) translateY(-4px) rotate(-2deg);
+  }
+  100% {
+    transform: translateX(-50%) translateY(0) rotate(0deg);
+  }
+}
+
+@keyframes loot-beam {
+  0% {
+    height: 46vmin;
+  }
+  100% {
+    height: 96vmin;
+  }
+}
+
+@keyframes loot-beam-flash {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0.22;
+  }
+}
+
+@keyframes loot-beam-sway-l {
+  0% {
+    clip-path: polygon(8% 0, 62% 0, 100% 100%, 42% 100%);
+  }
+  50% {
+    clip-path: polygon(0% 0, 48% 0, 82% 100%, 22% 100%);
+  }
+  100% {
+    clip-path: polygon(18% 0, 78% 0, 100% 100%, 58% 100%);
+  }
+}
+
+@keyframes loot-beam-sway-c {
+  0% {
+    clip-path: polygon(22% 0, 78% 0, 100% 100%, 0 100%);
+  }
+  50% {
+    clip-path: polygon(4% 0, 96% 0, 100% 100%, 0 100%);
+  }
+  100% {
+    clip-path: polygon(34% 0, 66% 0, 84% 100%, 16% 100%);
+  }
+}
+
+@keyframes loot-beam-sway-r {
+  0% {
+    clip-path: polygon(38% 0, 92% 0, 58% 100%, 0 100%);
+  }
+  50% {
+    clip-path: polygon(22% 0, 100% 0, 78% 100%, 8% 100%);
+  }
+  100% {
+    clip-path: polygon(52% 0, 84% 0, 42% 100%, 0 100%);
+  }
+}
+
+@keyframes loot-beam-race {
+  0% {
+    opacity: 0;
+    transform: translateY(160%);
+  }
+  18% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-170%);
+  }
+}
+
+@keyframes loot-line {
+  to {
+    stroke-dashoffset: -180;
+  }
+}
+
+@keyframes loot-streak {
+  0% {
+    opacity: 0;
+    transform: translate(var(--x), 8%);
+  }
+  18% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--x), -560%);
+  }
+}
+
+@keyframes loot-fw {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.15);
+  }
+  12% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--x), var(--y)) scale(1.15);
+  }
+}
+
+@keyframes loot-twinkle {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+@keyframes loot-burst {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.2);
+  }
+  40% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.35);
+  }
+}
+
+@keyframes loot-spiral-in {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes loot-helix-spin {
+  to {
+    transform: rotateY(360deg);
+  }
+}
+
+@keyframes loot-fountain {
+  0% {
+    transform: translate(0, 28px) scale(0.2) rotate(0deg);
+    opacity: 0;
+  }
+  14% {
+    opacity: 1;
+  }
+  58% {
+    transform: translate(var(--x), calc(var(--y) - 52px)) scale(1.35) rotate(var(--spin));
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--x), var(--y)) scale(1) rotate(calc(var(--spin) * 0.4));
+    opacity: 1;
+  }
+}
+
+@keyframes loot-card-in {
+  0% {
+    opacity: 0;
+    transform: translateY(90px) scale(0.25) rotate(-8deg);
+  }
+  55% {
+    opacity: 1;
+    transform: translateY(-18px) scale(1.14) rotate(3deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1) rotate(0deg);
+  }
+}
+
+@keyframes loot-card-pop {
+  0% {
+    opacity: 0;
+    transform: translateY(36px) scale(0.5);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.loot-fan .loot-card-art {
+  height: 3.2rem;
+}
+
+.loot-fan .loot-card-art img,
+.loot-fan .loot-card-art svg {
+  width: 2.8rem;
+  height: 2.8rem;
+}
+
+.loot-fan h3 {
+  font-size: 0.82rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loot-stage[data-phase="shake"] .loot-chest,
+  .loot-fountain i,
+  .loot-beams i,
+  .loot-beams i::after,
+  .loot-spiral,
+  .loot-helix-spin,
+  .loot-spiral path,
+  .loot-streaks i,
+  .loot-fw i,
+  .loot-burst,
+  .loot-flash,
+  .loot-shock,
+  .loot-reward,
+  .loot-account[data-ready="true"] .loot-ico {
+    animation: none;
+  }
+
+  .loot-stage[data-phase="reveal"] .loot-beams i {
+    height: 88vmin;
+    opacity: 1;
+  }
+
+  .loot-stage[data-phase="reveal"] .loot-spiral {
+    opacity: 1;
+  }
+
+  .loot-helix-back {
+    display: none;
+  }
+
+  .loot-stage[data-phase="reveal"] .loot-fountain i {
+    opacity: 1;
+    transform: translate(var(--x), var(--y));
+  }
+}
+
+@media (min-width: 781px) {
+  .rail:not(:hover):not(:focus-within) .rail-foot {
+    justify-content: center;
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  .rail:not(:hover):not(:focus-within) .loot-account,
+  .rail:not(:hover):not(:focus-within) .rail-foot .icon-btn,
+  .rail:not(:hover):not(:focus-within) .rail-user {
+    display: none;
+  }
+}
+
+@media (max-width: 780px) {
+  .loot-points {
+    max-width: 6rem;
+    opacity: 1;
+  }
+
+  .rail .rail-foot {
+    position: sticky;
+    right: 0;
+    z-index: 4;
+    margin-left: auto;
+    background: var(--rail-bg);
+  }
+
+  .loot-account {
+    margin-left: 0.35rem;
+  }
+}
+
+.closet-block + .closet-block {
+  margin-top: 0.9rem;
+}
+
+.closet-block h3 {
+  margin: 0 0 0.35rem;
+  font-size: 0.82rem;
+}
+
+.closet-tier {
+  display: inline-block;
+  margin-left: 0.35rem;
+  padding: 0.05rem 0.35rem;
+  border-radius: 999px;
+  font-size: 0.65rem;
+  border: 1px solid var(--rule, #ddd);
+}
+
+.closet-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.closet-card {
+  width: 5.4rem;
+  min-height: 5.6rem;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 5.4rem auto 5.6rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.15rem;
+  padding: 0.3rem 0.3rem 0.35rem;
+  border: 1px solid var(--rule);
+  border-radius: 0.4rem;
+  background: var(--panel);
+  color: inherit;
+  cursor: pointer;
+}
+
+.closet-card:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+.closet-card[data-on="true"] {
+  border-color: var(--signal);
+  box-shadow: 0 0 0 3px var(--signal-wash);
+}
+
+.closet-card b {
+  font-size: 0.68rem;
+  font-weight: 650;
+  line-height: 1.15;
+  text-align: center;
+}
+
+.closet-card small {
+  color: var(--steel);
+  font-size: 0.62rem;
+}
+
+.closet-art {
+  width: 3.2rem;
+  height: 2.6rem;
+  display: grid;
+  place-items: center;
+}
+
+.closet-art img,
+.closet-art svg {
+  width: 3rem;
+  height: 2.5rem;
+  object-fit: contain;
+}
+
+.closet-trade {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.35rem;
+}
+
+.p5-santa-hat img,
+.p5-santa-hat svg,
+.hat-piece svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: none;
+  pointer-events: none;
+}

@@ -153,6 +153,27 @@ export function formatW(w: number): string {
   return `${Math.round(w)} W`;
 }
 
+/** Clock time of a sensor sample plus how long ago it was. `ts` is unix seconds. */
+export function formatSampleTime(ts?: number | null, nowMs = Date.now()): string | null {
+  if (ts == null || !Number.isFinite(ts) || ts <= 0) return null;
+  const ms = ts > 1e12 ? ts : ts * 1000;
+  const when = new Date(ms);
+  if (Number.isNaN(when.getTime())) return null;
+  const clock = when.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  const age = Math.max(0, (nowMs - when.getTime()) / 1000);
+  const rel =
+    age < 5
+      ? "just now"
+      : age < 90
+        ? `${Math.round(age)}s ago`
+        : age < 3600
+          ? `${Math.round(age / 60)}m ago`
+          : age < 86400
+            ? `${Math.round(age / 3600)}h ago`
+            : when.toLocaleDateString([], { month: "short", day: "numeric" });
+  return `${clock} · ${rel}`;
+}
+
 export interface MaxLpsTopology {
   model: string;
   racks: number;
@@ -491,6 +512,7 @@ export interface ClusterHealthCard {
   value?: string;
   label?: string;
   detail?: string;
+  read_at?: number | null;
   ok?: number;
   total?: number;
   celsius?: number | null;
@@ -512,7 +534,7 @@ export interface ClusterHealthNode {
   serial?: string;
   via?: string;
   error?: string | null;
-  system?: { power_state?: string; model?: string; status?: string; serial?: string };
+  system?: { power_state?: string; model?: string; status?: string; serial?: string; read_at?: number | null };
   hgx?: {
     model?: string | null;
     status?: string;
@@ -522,6 +544,7 @@ export interface ClusterHealthNode {
   };
   thermal?: {
     status?: string;
+    read_at?: number | null;
     hottest_c?: number | null;
     hottest?: string | null;
     inlet_c?: number | null;
@@ -531,12 +554,14 @@ export interface ClusterHealthNode {
   };
   leak?: {
     status?: string;
+    read_at?: number | null;
     ok?: number;
     total?: number;
     detectors?: { label?: string; detector_state?: string; status?: string }[];
   };
   fans?: {
     status?: string;
+    read_at?: number | null;
     pwm_pct?: number | null;
     rpm_avg?: number | null;
     rpm_min?: number | null;
@@ -546,6 +571,7 @@ export interface ClusterHealthNode {
   };
   power?: {
     status?: string;
+    read_at?: number | null;
     watts?: number | null;
     pdb?: string;
     pdb_model?: string;
@@ -563,6 +589,7 @@ export interface ClusterHealth {
   source?: string | null;
   via?: string | null;
   error?: string | null;
+  sampled_at?: number | null;
   poll_age_s?: number | null;
   node_count?: number;
   inventory_nodes?: number;
@@ -623,6 +650,12 @@ export interface ClusterMetrics {
     t: number;
     temp_c?: number | null;
     psu_w?: number | null;
+    leak?: string | null;
+    temperature?: string | null;
+    system?: string | null;
+    power_shelf?: string | null;
+    psu?: string | null;
+    fans?: string | null;
   }[];
   size: {
     halls: number;
@@ -693,6 +726,8 @@ export interface InventoryNode {
   pxe_server?: string | null;
   source?: string;
   provision_status: string;
+  bmc_reach?: "up" | "down" | "unknown";
+  os_reach?: "up" | "down" | "unknown";
   sol_log: string | null;
   kvm_url?: string | null;
   gpus?: { id: string; name: string; serial?: string | null; uuid?: string | null; model?: string | null; pn?: string | null }[];

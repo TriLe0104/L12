@@ -5,6 +5,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 
 import { disposeObject, loadModel, type LoadProgress } from "@/lib/model-loaders";
+import { createWebGLRenderer, releaseRenderer } from "@/lib/webglRenderer";
 import type { ModelFormat } from "@/lib/model-format";
 
 /** This module is the only thing that pulls three.js in, and `ModelViewer`
@@ -63,11 +64,8 @@ export function ModelCanvas({
     const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 1000);
     scene.add(camera);
 
-    const renderer = new THREE.WebGLRenderer({
-      antialias: true,
-      alpha: true,
-      powerPreference: "high-performance",
-    });
+    const renderer = createWebGLRenderer({ antialias: true, alpha: true });
+    if (!renderer) return;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -206,12 +204,7 @@ export function ModelCanvas({
         model = null;
       }
       scene.clear();
-      renderer.dispose();
-      /* dispose() alone leaves the WebGL context alive until the GC gets round
-         to it; browsers cap live contexts at ~16, so a few open/close cycles
-         would start tearing down the oldest ones. Drop it explicitly. */
-      renderer.forceContextLoss();
-      renderer.domElement.remove();
+      releaseRenderer(renderer);
     };
     // onProgress / onLoaded / onError are stable callbacks from the viewer above;
     // re-running this effect would tear down and rebuild the GL context.

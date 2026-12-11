@@ -1,12 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 
 import { FirmwareDesk } from "@/components/FirmwareDesk";
 import { ThemeDialog } from "@/components/ThemeDialog";
 import { api } from "@/lib/api";
 import { canEdit, useAuth } from "@/lib/auth";
 import type { InventoryNode, ProvisionRack, ProvisionSnapshot } from "@/lib/cluster";
+import type { ProvisionColId, ProvisionCols } from "@/lib/types";
 
 import "../cluster/cluster.css";
 import "./provision.css";
@@ -95,9 +96,257 @@ function draftFrom(node: InventoryNode): NodeDraft {
   };
 }
 
+const PROVISION_COL_IDS: ProvisionColId[] = ["name", "status", "bmc", "os"];
+const COL_LABEL: Record<ProvisionColId, string> = {
+  name: "Name",
+  status: "Status",
+  bmc: "BMC",
+  os: "OS",
+};
+const COL_TITLE: Record<ProvisionColId, string> = {
+  name: "Drag to move this column",
+  status: "Drag to move this column",
+  bmc: "BMC port 443 from the PXE. Drag to move this column.",
+  os: "OS ssh port 22 from the PXE. Drag to move this column.",
+};
+const MIN_W: Record<ProvisionColId, number> = { name: 0.18, status: 0.1, bmc: 0.07, os: 0.07 };
+const DEFAULT_W: Record<ProvisionColId, number> = { name: 0.56, status: 0.2, bmc: 0.12, os: 0.12 };
+const SPLIT_MIN = 0.32;
+const SPLIT_MAX = 0.78;
+const SPLIT_DEFAULT = 0.56;
+
+function fitWidths(widths: Record<ProvisionColId, number>) {
+  const fitted = { ...widths };
+  for (let pass = 0; pass < 8; pass += 1) {
+    const total = PROVISION_COL_IDS.reduce((sum, key) => sum + fitted[key], 0);
+    if (Math.abs(total - 1) < 1e-9) break;
+    if (total > 1) {
+      const slack = {} as Record<ProvisionColId, number>;
+      let room = 0;
+      for (const key of PROVISION_COL_IDS) {
+        slack[key] = fitted[key] - MIN_W[key];
+        room += slack[key];
+      }
+      if (room <= 1e-9) break;
+      const overflow = total - 1;
+      for (const key of PROVISION_COL_IDS) fitted[key] -= overflow * (slack[key] / room);
+    } else {
+      const slack = {} as Record<ProvisionColId, number>;
+      let room = 0;
+      for (const key of PROVISION_COL_IDS) {
+        slack[key] = 0.7 - fitted[key];
+        room += slack[key];
+      }
+      if (room <= 1e-9) break;
+      const deficit = 1 - total;
+      for (const key of PROVISION_COL_IDS) fitted[key] += deficit * (slack[key] / room);
+    }
+  }
+  for (const key of PROVISION_COL_IDS) widths[key] = Math.round(fitted[key] * 10000) / 10000;
+  const drift = Math.round((1 - PROVISION_COL_IDS.reduce((sum, key) => sum + widths[key], 0)) * 10000) / 10000;
+  if (drift) {
+    const key = PROVISION_COL_IDS.reduce((best, item) => {
+      const room = drift > 0 ? 0.7 - widths[item] : widths[item] - MIN_W[item];
+      const bestRoom = drift > 0 ? 0.7 - widths[best] : widths[best] - MIN_W[best];
+      return room > bestRoom ? item : best;
+    });
+    widths[key] = Math.round((widths[key] + drift) * 10000) / 10000;
+  }
+}
+
+function normalizeCols(raw: Partial<ProvisionCols> | null | undefined): ProvisionCols {
+  const order: ProvisionColId[] = [];
+  if (Array.isArray(raw?.order)) {
+    for (const item of raw.order) {
+      if (PROVISION_COL_IDS.includes(item) && !order.includes(item)) order.push(item);
+    }
+  }
+  for (const key of PROVISION_COL_IDS) {
+    if (!order.includes(key)) order.push(key);
+  }
+  const widths = {} as Record<ProvisionColId, number>;
+  for (const key of PROVISION_COL_IDS) {
+    const num = Number(raw?.widths?.[key]);
+    const base = Number.isFinite(num) ? num : DEFAULT_W[key];
+    widths[key] = Math.min(0.7, Math.max(MIN_W[key], base));
+  }
+  fitWidths(widths);
+  let split = Number(raw?.split);
+  if (!Number.isFinite(split)) split = SPLIT_DEFAULT;
+  split = Math.min(SPLIT_MAX, Math.max(SPLIT_MIN, split));
+  return { order, widths, split: Math.round(split * 10000) / 10000 };
+}
+
 export function ProvisionDesk({ forcedTab }: { forcedTab?: "nodes" | "firmware" }) {
   const { user } = useAuth();
   const mayEdit = canEdit(user);
+  const [cols, setCols] = useState<ProvisionCols>(() => normalizeCols(null));
+  const colsRef = useRef(cols);
+  const userIdRef = useRef<string | null>(user?.id ?? null);
+  const appliedUser = useRef<string | null>(null);
+  const touched = useRef(false);
+  const dirtyRef = useRef(false);
+  const saveTimer = useRef<number | null>(null);
+  const tableRef = useRef<HTMLTableElement | null>(null);
+  const [dragging, setDragging] = useState<ProvisionColId | null>(null);
+  const [drop, setDrop] = useState<{ id: ProvisionColId; side: "before" | "after" } | null>(null);
+  const [layoutError, setLayoutError] = useState<string | null>(null);
+
+  useEffect(() => {
+    userIdRef.current = user?.id ?? null;
+  }, [user?.id]);
+
+  useEffect(() => {
+    if (!user?.id || appliedUser.current === user.id) return;
+    appliedUser.current = user.id;
+    if (touched.current) return;
+    if (user.ui_prefs?.provision_cols) {
+      const next = normalizeCols(user.ui_prefs.provision_cols);
+      colsRef.current = next;
+      setCols(next);
+    }
+  }, [user]);
+
+  useEffect(() => {
+    return () => {
+      if (saveTimer.current) window.clearTimeout(saveTimer.current);
+      const id = userIdRef.current;
+      if (dirtyRef.current && id) {
+        dirtyRef.current = false;
+        void api.updateUser(id, { ui_prefs: { provision_cols: colsRef.current } });
+      }
+    };
+  }, []);
+
+  function commitCols(next: ProvisionCols) {
+    const clean = normalizeCols(next);
+    colsRef.current = clean;
+    touched.current = true;
+    setCols(clean);
+    const id = userIdRef.current;
+    if (!id) return;
+    dirtyRef.current = true;
+    if (saveTimer.current) window.clearTimeout(saveTimer.current);
+    saveTimer.current = window.setTimeout(() => {
+      dirtyRef.current = false;
+      void api
+        .updateUser(id, { ui_prefs: { provision_cols: colsRef.current } })
+        .then(() => setLayoutError(null))
+        .catch(() => setLayoutError("Column layout was not saved"));
+    }, 400);
+  }
+
+  function onGripDown(event: ReactPointerEvent<HTMLSpanElement>, index: number) {
+    event.preventDefault();
+    event.stopPropagation();
+    const table = tableRef.current;
+    const left = colsRef.current.order[index];
+    const right = colsRef.current.order[index + 1];
+    if (!table || !left || !right) return;
+    const widthPx = table.getBoundingClientRect().width || 1;
+    const startX = event.clientX;
+    const startLeft = colsRef.current.widths[left];
+    const startRight = colsRef.current.widths[right];
+    const pair = startLeft + startRight;
+    const grip = event.currentTarget;
+    grip.setPointerCapture(event.pointerId);
+    document.documentElement.dataset.provDrag = "resize";
+    const onMove = (ev: PointerEvent) => {
+      const low = Math.max(MIN_W[left], pair - Math.min(0.7, pair - MIN_W[left]));
+      const high = Math.min(0.7, pair - MIN_W[right]);
+      const nextLeft = Math.min(high, Math.max(low, startLeft + (ev.clientX - startX) / widthPx));
+      const widths = { ...colsRef.current.widths, [left]: nextLeft, [right]: pair - nextLeft };
+      const live = { ...colsRef.current, widths };
+      colsRef.current = live;
+      setCols(live);
+    };
+    const finish = () => {
+      grip.removeEventListener("pointermove", onMove);
+      grip.removeEventListener("pointerup", finish);
+      grip.removeEventListener("pointercancel", finish);
+      delete document.documentElement.dataset.provDrag;
+      commitCols(colsRef.current);
+    };
+    grip.addEventListener("pointermove", onMove);
+    grip.addEventListener("pointerup", finish);
+    grip.addEventListener("pointercancel", finish);
+  }
+
+  function onHeaderPointerDown(event: ReactPointerEvent<HTMLTableCellElement>, id: ProvisionColId) {
+    if (event.button !== 0) return;
+    if ((event.target as HTMLElement).closest(".col-grip")) return;
+    const th = event.currentTarget;
+    const startX = event.clientX;
+    const startY = event.clientY;
+    let moved = false;
+    th.setPointerCapture(event.pointerId);
+    const onMove = (ev: PointerEvent) => {
+      if (!moved && Math.hypot(ev.clientX - startX, ev.clientY - startY) < 6) return;
+      moved = true;
+      document.documentElement.dataset.provDrag = "move";
+      setDragging(id);
+      const hit = document.elementFromPoint(ev.clientX, ev.clientY)?.closest("th[data-col]");
+      const target = hit?.getAttribute("data-col");
+      if (!target || !PROVISION_COL_IDS.includes(target as ProvisionColId)) {
+        setDrop(null);
+        return;
+      }
+      const rect = (hit as HTMLElement).getBoundingClientRect();
+      setDrop({
+        id: target as ProvisionColId,
+        side: ev.clientX > rect.left + rect.width / 2 ? "after" : "before",
+      });
+    };
+    const finish = (ev: PointerEvent) => {
+      th.removeEventListener("pointermove", onMove);
+      th.removeEventListener("pointerup", finish);
+      th.removeEventListener("pointercancel", finish);
+      delete document.documentElement.dataset.provDrag;
+      setDragging(null);
+      setDrop(null);
+      if (!moved) return;
+      const hit = document.elementFromPoint(ev.clientX, ev.clientY)?.closest("th[data-col]");
+      const target = hit?.getAttribute("data-col") as ProvisionColId | null;
+      if (!target || target === id || !PROVISION_COL_IDS.includes(target)) return;
+      const rect = (hit as HTMLElement).getBoundingClientRect();
+      const after = ev.clientX > rect.left + rect.width / 2;
+      const order = colsRef.current.order.filter((col) => col !== id);
+      let index = order.indexOf(target);
+      if (after) index += 1;
+      order.splice(index, 0, id);
+      commitCols({ ...colsRef.current, order });
+    };
+    th.addEventListener("pointermove", onMove);
+    th.addEventListener("pointerup", finish);
+    th.addEventListener("pointercancel", finish);
+  }
+
+  function onSplitPointerDown(event: ReactPointerEvent<HTMLDivElement>) {
+    event.preventDefault();
+    const body = event.currentTarget.parentElement;
+    if (!body) return;
+    const rect = body.getBoundingClientRect();
+    const handle = event.currentTarget;
+    handle.setPointerCapture(event.pointerId);
+    document.documentElement.dataset.provDrag = "resize";
+    const onMove = (ev: PointerEvent) => {
+      const raw = (ev.clientX - rect.left) / (rect.width || 1);
+      const split = Math.min(SPLIT_MAX, Math.max(SPLIT_MIN, raw));
+      const live = { ...colsRef.current, split };
+      colsRef.current = live;
+      setCols(live);
+    };
+    const finish = () => {
+      handle.removeEventListener("pointermove", onMove);
+      handle.removeEventListener("pointerup", finish);
+      handle.removeEventListener("pointercancel", finish);
+      delete document.documentElement.dataset.provDrag;
+      commitCols(colsRef.current);
+    };
+    handle.addEventListener("pointermove", onMove);
+    handle.addEventListener("pointerup", finish);
+    handle.addEventListener("pointercancel", finish);
+  }
   const [provTab, setProvTab] = useState<"nodes" | "firmware">(forcedTab || "nodes");
   useEffect(() => {
     if (forcedTab) {
@@ -579,10 +828,10 @@ export function ProvisionDesk({ forcedTab }: { forcedTab?: "nodes" | "firmware" 
   const waitingOnFill = Boolean(data?.hop?.connected && data?.nodes.some(nodeNeedsFill));
 
   useEffect(() => {
-    if (!waitingOnFill) return;
+    if (provTab !== "nodes") return;
     let stop = false;
     let inflight = false;
-    const id = window.setInterval(() => {
+    const tick = () => {
       if (stop || inflight) return;
       inflight = true;
       api
@@ -594,12 +843,15 @@ export function ProvisionDesk({ forcedTab }: { forcedTab?: "nodes" | "firmware" 
         .finally(() => {
           inflight = false;
         });
-    }, 4000);
+    };
+    const first = window.setTimeout(tick, 2000);
+    const id = window.setInterval(tick, waitingOnFill ? 4000 : 12000);
     return () => {
       stop = true;
+      window.clearTimeout(first);
       window.clearInterval(id);
     };
-  }, [waitingOnFill]);
+  }, [provTab, waitingOnFill]);
 
   const filtered = useMemo(() => {
     const list = data?.nodes ?? [];
@@ -805,7 +1057,11 @@ export function ProvisionDesk({ forcedTab }: { forcedTab?: "nodes" | "firmware" 
       {provTab === "nodes" && addNote && !addOpen ? <p className="widget-meta">{addNote}</p> : null}
       {provTab === "nodes" ? (
       <>
-      <div className="provision-body">
+      {layoutError ? <p className="widget-meta">{layoutError}</p> : null}
+      <div
+        className="provision-body"
+        style={{ ["--prov-list" as string]: `calc((100% - 7px) * ${cols.split})` }}
+      >
         <div className="provision-col">
           <div className="network-count">
             {data
@@ -817,17 +1073,41 @@ export function ProvisionDesk({ forcedTab }: { forcedTab?: "nodes" | "firmware" 
               : "Loading…"}
           </div>
           <div className="network-table-wrap">
-            <table className="network-table prov-tree">
+            <table className="network-table prov-tree" ref={tableRef}>
+              <colgroup>
+                {cols.order.map((id) => (
+                  <col key={id} style={{ width: `${(cols.widths[id] * 100).toFixed(2)}%` }} />
+                ))}
+              </colgroup>
               <thead>
                 <tr>
-                  <th>Name</th>
-                  <th>Status</th>
+                  {cols.order.map((id, index) => (
+                    <th
+                      key={id}
+                      data-col={id}
+                      className={`prov-th${dragging === id ? " is-dragging" : ""}`}
+                      data-drop={drop?.id === id ? drop.side : undefined}
+                      title={COL_TITLE[id]}
+                      onPointerDown={(event) => onHeaderPointerDown(event, id)}
+                    >
+                      {COL_LABEL[id]}
+                      {index < cols.order.length - 1 ? (
+                        <span
+                          className="col-grip"
+                          role="separator"
+                          aria-orientation="vertical"
+                          aria-label={`Resize ${COL_LABEL[id]}`}
+                          onPointerDown={(event) => onGripDown(event, index)}
+                        />
+                      ) : null}
+                    </th>
+                  ))}
                 </tr>
               </thead>
               <tbody>
                 {racks.length === 0 && data ? (
                   <tr>
-                    <td colSpan={2}>
+                    <td colSpan={4}>
                       No racks in L12. Sync Argus reads the PXE controllers.
                     </td>
                   </tr>
@@ -846,6 +1126,7 @@ export function ProvisionDesk({ forcedTab }: { forcedTab?: "nodes" | "firmware" 
                       rack={rack}
                       kids={kids}
                       pxeServers={pxeServers}
+                      order={cols.order}
                       opened={opened}
                       openGroups={openGroups}
                       focus={focus}
@@ -865,6 +1146,13 @@ export function ProvisionDesk({ forcedTab }: { forcedTab?: "nodes" | "firmware" 
             </table>
           </div>
         </div>
+        <div
+          className="provision-split"
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="Resize the node list"
+          onPointerDown={onSplitPointerDown}
+        />
         <aside className="provision-pane" data-expanded={expanded ? "true" : undefined}>
           {!focused ? (
             <div className="provision-empty">
@@ -1408,6 +1696,18 @@ function slotIndex(name: string) {
   return 10_000;
 }
 
+function reachText(value: string | null | undefined) {
+  if (value === "up") return "up";
+  if (value === "down") return "down";
+  return "—";
+}
+
+function reachTitle(side: string, value: string | null | undefined) {
+  if (value === "up") return `${side} is reachable`;
+  if (value === "down") return `${side} is not reachable`;
+  return `${side} has not been checked yet`;
+}
+
 function kindLabel(kind: string) {
   if (kind === "compute") return "Node";
   if (kind === "leaf" || kind === "spine") return "Switch";
@@ -1429,6 +1729,7 @@ function RackTree({
   rack,
   kids,
   pxeServers,
+  order,
   opened,
   openGroups,
   focus,
@@ -1441,6 +1742,7 @@ function RackTree({
   rack: ProvisionRack;
   kids: InventoryNode[];
   pxeServers: PxeServer[];
+  order: ProvisionColId[];
   opened: boolean;
   openGroups: Record<string, boolean>;
   focus: string | null;
@@ -1466,30 +1768,43 @@ function RackTree({
   return (
     <>
       <tr className="inv-parent" onClick={onToggleRack} data-mona-rack={rack.name}>
-        <td>
-          <span className="inv-tri" data-open={opened ? "true" : undefined} />
-          <b>{rack.name}</b>
-          <em>{rack.serial}</em>
-          {mayEdit ? (
-            <button
-              type="button"
-              className="prov-rack-remove"
-              data-mona="remove-rack"
-              onClick={(e) => {
-                e.stopPropagation();
-                onRemove();
-              }}
-            >
-              Remove
-            </button>
-          ) : null}
-        </td>
-        <td>
-          <span>{rack.status}</span>
-          <small className="provision-rack-meta">
-            {sourceLabel} · PXE {pxeLabels.length ? pxeLabels.join(", ") : "unassigned"}
-          </small>
-        </td>
+        {order.map((id) => {
+          if (id === "name") {
+            return (
+              <td key={id} className="prov-name">
+                <span className="inv-line">
+                  <span className="inv-tri" data-open={opened ? "true" : undefined} />
+                  <b>{rack.name}</b>
+                  <em>{rack.serial}</em>
+                  {mayEdit ? (
+                    <button
+                      type="button"
+                      className="prov-rack-remove"
+                      data-mona="remove-rack"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onRemove();
+                      }}
+                    >
+                      Remove
+                    </button>
+                  ) : null}
+                </span>
+              </td>
+            );
+          }
+          if (id === "status") {
+            return (
+              <td key={id}>
+                <span>{rack.status}</span>
+                <small className="provision-rack-meta">
+                  {sourceLabel} · PXE {pxeLabels.length ? pxeLabels.join(", ") : "unassigned"}
+                </small>
+              </td>
+            );
+          }
+          return <td key={id} />;
+        })}
       </tr>
       {opened
         ? GROUPS.map((g) => {
@@ -1505,6 +1820,7 @@ function RackTree({
                 count={items.length}
                 opened={gopen}
                 items={items}
+                order={order}
                 focus={focus}
                 onToggle={() => onToggleGroup(gid)}
                 onOpen={onOpen}
@@ -1522,6 +1838,7 @@ function GroupRows({
   count,
   opened,
   items,
+  order,
   focus,
   onToggle,
   onOpen,
@@ -1531,6 +1848,7 @@ function GroupRows({
   count: number;
   opened: boolean;
   items: InventoryNode[];
+  order: ProvisionColId[];
   focus: string | null;
   onToggle: () => void;
   onOpen: (id: string) => void;
@@ -1539,13 +1857,20 @@ function GroupRows({
   return (
     <>
       <tr className="inv-group" onClick={onToggle}>
-        <td>
-          <span className="inv-indent" />
-          <span className="inv-tri" data-open={opened ? "true" : undefined} />
-          {label}
-          <em>{count}</em>
-        </td>
-        <td />
+        {order.map((id) =>
+          id === "name" ? (
+            <td key={id} className="prov-name">
+              <span className="inv-line">
+                <span className="inv-indent" />
+                <span className="inv-tri" data-open={opened ? "true" : undefined} />
+                {label}
+                <em>{count}</em>
+              </span>
+            </td>
+          ) : (
+            <td key={id} />
+          ),
+        )}
       </tr>
       {opened
         ? [...items]
@@ -1567,12 +1892,38 @@ function GroupRows({
               data-serial={n.serial || undefined}
               onClick={() => onOpen(n.id)}
             >
-              <td>
-                <span className="inv-indent" />
-                <span className="inv-indent" />
-                {n.name}
-              </td>
-              <td className={`status-${n.provision_status}`}>{n.provision_status}</td>
+              {order.map((id) => {
+                if (id === "name") {
+                  return (
+                    <td key={id} className="prov-name">
+                      <span className="inv-line">
+                        <span className="inv-indent" />
+                        <span className="inv-indent" />
+                        {n.name}
+                      </span>
+                    </td>
+                  );
+                }
+                if (id === "status") {
+                  return (
+                    <td key={id} className={`status-${n.provision_status}`}>
+                      {n.provision_status}
+                    </td>
+                  );
+                }
+                if (id === "bmc") {
+                  return (
+                    <td key={id} className={`reach reach-${n.bmc_reach || "unknown"}`} title={reachTitle("BMC", n.bmc_reach)}>
+                      {reachText(n.bmc_reach)}
+                    </td>
+                  );
+                }
+                return (
+                  <td key={id} className={`reach reach-${n.os_reach || "unknown"}`} title={reachTitle("OS", n.os_reach)}>
+                    {reachText(n.os_reach)}
+                  </td>
+                );
+              })}
             </tr>
           ))
         : null}

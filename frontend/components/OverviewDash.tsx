@@ -13,7 +13,7 @@ import type {
   MaxLpsInvRack,
   PowerLimiter as PowerLimiterData,
 } from "@/lib/cluster";
-import { formatKw, formatRackKw } from "@/lib/cluster";
+import { formatKw, formatRackKw, formatSampleTime } from "@/lib/cluster";
 import { NodeConsole } from "@/components/NodeConsole";
 import { PodPowerBoard, type PickedNode } from "@/components/PodPowerBoard";
 
@@ -57,10 +57,10 @@ function HealthSummary({
         const status = waiting ? "unknown" : (card?.status ?? "unknown");
         const counts = card?.counts;
         const clickable = Boolean(onOpen);
+        const when = waiting ? null : formatSampleTime(card?.read_at ?? health?.sampled_at);
         const body =
           key === "leak" && !waiting ? (
             <>
-              <span>{title}</span>
               <div className="health-cats">
                 <i data-status="ok" data-n={String(counts?.dry ?? 0)}>
                   Dry {counts?.dry ?? 0}
@@ -69,7 +69,7 @@ function HealthSummary({
                   Warn {counts?.warn ?? 0}
                 </i>
                 <i data-status="critical" data-n={String(counts?.leak ?? 0)}>
-                  Leak {counts?.leak ?? 0}
+                  {`Leak ${counts?.leak ?? 0}`}
                 </i>
               </div>
               <small>
@@ -79,7 +79,6 @@ function HealthSummary({
             </>
           ) : key === "temperature" && !waiting ? (
             <>
-              <span>{title}</span>
               <div className="health-cats">
                 <i data-status="ok" data-n={String(counts?.ok ?? 0)}>
                   OK {counts?.ok ?? 0}
@@ -91,16 +90,7 @@ function HealthSummary({
                   data-status="critical"
                   data-n={String(counts?.critical ?? 0)}
                   className={(counts?.critical ?? 0) > 0 ? "health-hot" : undefined}
-                >
-                  Hot {counts?.critical ?? 0}
-                  {(counts?.critical ?? 0) > 0 ? (
-                    <span className="flame" aria-hidden="true">
-                      <span />
-                      <span />
-                      <span />
-                    </span>
-                  ) : null}
-                </i>
+                >{`Hot ${counts?.critical ?? 0}`}{(counts?.critical ?? 0) > 0 ? <span className="flame" aria-hidden="true"><span /><span /><span /></span> : null}</i>
               </div>
               <small>
                 hottest {fmtC(card?.celsius)}
@@ -109,15 +99,21 @@ function HealthSummary({
             </>
           ) : (
             <>
-              <span>{title}</span>
               <b>{waiting ? "—" : (card?.value ?? "—")}</b>
               <small>{waiting ? "No registered BMC" : (card?.label || card?.detail || "")}</small>
             </>
           );
+        const stamped = (
+          <>
+            <span>{title}</span>
+            {body}
+            {when ? <small className="health-stamp">{when}</small> : null}
+          </>
+        );
         if (!clickable) {
           return (
             <div key={key} data-status={status}>
-              {body}
+              {stamped}
             </div>
           );
         }
@@ -131,7 +127,7 @@ function HealthSummary({
             aria-label={title}
             onClick={() => onOpen?.(key)}
           >
-            {body}
+            {stamped}
           </button>
         );
       })}
@@ -151,6 +147,12 @@ function fmtW(v?: number | null) {
 function fmtRpm(v?: number | null) {
   if (v == null || !Number.isFinite(v)) return "—";
   return v >= 1000 ? `${(v / 1000).toFixed(1)}k RPM` : `${Math.round(v)} RPM`;
+}
+
+function Stamp({ ts }: { ts?: number | null }) {
+  const text = formatSampleTime(ts);
+  if (!text) return null;
+  return <small className="telem-stamp">{text}</small>;
 }
 
 type FanItem = NonNullable<NonNullable<ClusterHealthNode["fans"]>["items"]>[number];
@@ -215,9 +217,20 @@ function isGpuTemp(t: TempItem) {
 }
 
 function gpuIndexFromName(name?: string | null) {
-  const m = String(name || "").match(/ProcessorModule_(\d+)_(?:Inlet|Exhaust)_Temp_(\d+)/i);
-  if (!m) return null;
-  const idx = Number(m[1]) * 2 + Number(m[2]);
+  const text = String(name || "");
+  const die = text.match(/(?:^|_)GPU(?:_SXM)?_(\d+)_(?:TEMP|Temp|Temperature)_0$/i);
+  if (die) {
+    const idx = Number(die[1]);
+    return idx >= 0 && idx <= 3 ? idx : null;
+  }
+  const moduleDie = text.match(/ProcessorModule_(\d+)_GPU_(\d+)_(?:TEMP|Temp|Temperature)_0$/i);
+  if (moduleDie) {
+    const idx = Number(moduleDie[1]) * 2 + Number(moduleDie[2]);
+    return idx >= 0 && idx <= 3 ? idx : null;
+  }
+  const inlet = text.match(/ProcessorModule_(\d+)_(?:Inlet|Exhaust)_Temp_(\d+)/i);
+  if (!inlet) return null;
+  const idx = Number(inlet[1]) * 2 + Number(inlet[2]);
   return idx >= 0 && idx <= 3 ? idx : null;
 }
 
@@ -290,6 +303,10 @@ function NodePanel({
   const pw = live?.power;
   const cbc = live?.cbc;
   const powerLabel = sys?.power_state || "Power";
+  const gpuLine = gpuTemps(live)
+    .filter((g) => g.celsius != null)
+    .map((g) => `GPU${g.index} ${fmtC(g.celsius)}`)
+    .join(" · ");
 
   useEffect(() => {
     if (!powerOpen) return;
@@ -408,6 +425,7 @@ function NodePanel({
               {leak?.status === "ok" ? "Dry" : leak?.status === "critical" ? "Leak" : leak?.status || "—"}
               {leak?.total ? ` · ${leak.ok ?? 0}/${leak.total}` : ""}
             </dd>
+            <Stamp ts={leak?.read_at} />
             {(leak?.detectors || []).map((d) => (
               <small key={d.label}>
                 {d.label} · {d.detector_state || d.status}
@@ -417,10 +435,9 @@ function NodePanel({
           <div>
             <dt>Temperature</dt>
             <dd data-status={th?.status}>
-              {gpuTemps(live)
-                .map((g) => `GPU${g.index} ${fmtC(g.celsius)}`)
-                .join(" · ") || `${fmtC(th?.hottest_c)}${th?.hottest ? ` · ${th.hottest}` : ""}`}
+              {gpuLine || `${fmtC(th?.hottest_c)}${th?.hottest ? ` · ${th.hottest}` : ""}`}
             </dd>
+            <Stamp ts={th?.read_at} />
             <small>
               Inlet {fmtC(th?.inlet_c)} · Exhaust {fmtC(th?.exhaust_c)}
             </small>
@@ -434,6 +451,7 @@ function NodePanel({
           <div>
             <dt>System</dt>
             <dd data-status={sys?.status}>{sys?.model || live.product || "GB NVL"}</dd>
+            <Stamp ts={sys?.read_at} />
             <small>
               HGX {live.hgx?.status === "ok" ? "OK" : live.hgx?.status || "—"}
               {live.hgx?.model ? ` · ${live.hgx.model}` : ""}
@@ -443,6 +461,7 @@ function NodePanel({
           <div>
             <dt>Power shelf</dt>
             <dd data-status={pw?.status || cbc?.status}>{pw?.pdb_model || pw?.pdb || "PDB"}</dd>
+            <Stamp ts={pw?.read_at} />
             <small>
               {cbc?.total ? `${cbc.ok ?? 0}/${cbc.total} CBC` : "No CBC"}
               {pw?.watts != null ? ` · ${fmtW(pw.watts)}` : ""}
@@ -457,6 +476,7 @@ function NodePanel({
           <div>
             <dt>PSU</dt>
             <dd data-status={pw?.status}>{fmtW(pw?.watts)}</dd>
+            <Stamp ts={pw?.read_at} />
             <small>{pw?.psu_count ? `${pw.psu_count} PSU` : "Chassis HSC meter"}</small>
           </div>
           <div>
@@ -468,6 +488,7 @@ function NodePanel({
                   ? `${Math.round(fans.pwm_pct)}%`
                   : fmtRpm(fans?.rpm_avg)}
             </dd>
+            <Stamp ts={fans?.read_at} />
             <small>
               {fans?.pwm_pct != null ? `${Math.round(fans.pwm_pct)}% PWM` : ""}
               {fans?.rpm_avg != null ? `${fans?.pwm_pct != null ? " · " : ""}${fmtRpm(fans.rpm_avg)} avg` : ""}
@@ -1047,11 +1068,13 @@ function ClusterTemp({
   health,
   history,
   historyWindow,
+  readAt,
 }: {
   nodes: { key: string; index: number; hostname: string | null; bmcIp: string; rack: { label: string } }[];
   health: ClusterHealth | null;
   history: NodeHist[];
   historyWindow: number;
+  readAt?: number | null;
 }) {
   const slots = tempSlots(nodes, health);
   const points = slots.flatMap((row) =>
@@ -1192,6 +1215,7 @@ function ClusterTemp({
       <div className="temp-chart-head">
         <span>Cluster GPU temperature</span>
         <em>
+          {formatSampleTime(readAt) ? `${formatSampleTime(readAt)} · ` : ""}
           {coolest.celsius.toFixed(0)}–{hottest.celsius.toFixed(0)}°C
         </em>
       </div>
@@ -1307,6 +1331,7 @@ function TelemList({
   power,
   history,
   historyWindow,
+  series,
   onClose,
   onPick,
 }: {
@@ -1316,6 +1341,7 @@ function TelemList({
   power: PowerLimiterData | null;
   history?: NodeHist[];
   historyWindow?: number;
+  series?: StatusPoint[];
   onClose: () => void;
   onPick: (node: PickedNode) => void;
 }) {
@@ -1367,8 +1393,31 @@ function TelemList({
           ×
         </button>
       </header>
+      {kind !== "racks" && kind !== "compute" ? (
+        <div className="telem-status-chart">
+          <div className="temp-chart-head">
+            <span>Status</span>
+            <em>
+              {formatSampleTime(health?.[kind]?.read_at ?? health?.sampled_at ?? latestStatusTime(series, kind)) ||
+                "Waiting for a sample"}
+            </em>
+          </div>
+          <StatusChart
+            points={series ?? []}
+            field={kind}
+            windowSec={historyWindow ?? 86400}
+            label={TELEM_TITLE[kind]}
+          />
+        </div>
+      ) : null}
       {kind === "temperature" ? (
-        <ClusterTemp nodes={nodes} health={health} history={history ?? []} historyWindow={historyWindow ?? 86400} />
+        <ClusterTemp
+          nodes={nodes}
+          health={health}
+          history={history ?? []}
+          historyWindow={historyWindow ?? 86400}
+          readAt={health?.temperature?.read_at ?? health?.sampled_at}
+        />
       ) : null}
       {kind === "psu" ? <PsuAnalytics nodes={nodes} health={health} /> : null}
       {kind === "psu" && (history ?? []).some((node) => node.points.length > 0) ? (
@@ -1458,13 +1507,18 @@ function TelemList({
                           {open ? "▾" : "▸"}
                         </button>
                         {slot}
-                        <small>{row.rack.label}</small>
+                        <small title={row.rack.label}>{row.rack.label}</small>
                       </td>
-                      <td>{host}</td>
+                      <td title={host}>{host}</td>
                       <td data-status={st}>
-                        {live?.fans?.running != null && live?.fans?.count
-                          ? `${live.fans.running}/${live.fans.count}`
-                          : fmtRpm(live?.fans?.rpm_avg)}
+                        <span className="telem-reading">
+                          <span>
+                            {live?.fans?.running != null && live?.fans?.count
+                              ? `${live.fans.running}/${live.fans.count}`
+                              : fmtRpm(live?.fans?.rpm_avg)}
+                          </span>
+                          <Stamp ts={live?.fans?.read_at} />
+                        </span>
                       </td>
                       <td data-status={st}>{live?.fans?.pwm_pct != null ? `${Math.round(live.fans.pwm_pct)}%` : "—"}</td>
                     </tr>
@@ -1526,10 +1580,15 @@ function TelemList({
                             {open ? "▾" : "▸"}
                           </button>
                           {slot}
-                          <small>{row.rack.label}</small>
+                          <small title={row.rack.label}>{row.rack.label}</small>
                         </td>
-                        <td>{host}</td>
-                        <td data-status={st}>{live?.power?.pdb_model || live?.power?.pdb || "—"}</td>
+                        <td title={host}>{host}</td>
+                        <td data-status={st}>
+                          <span className="telem-reading">
+                            <span>{live?.power?.pdb_model || live?.power?.pdb || "—"}</span>
+                            <Stamp ts={live?.power?.read_at} />
+                          </span>
+                        </td>
                         <td data-status={st}>
                           {live?.cbc?.total ? `${live.cbc.ok ?? 0}/${live.cbc.total} CBC` : "—"}
                         </td>
@@ -1570,27 +1629,36 @@ function TelemList({
                     let c2 = row.bmcIp;
                     let c3 = st === "ok" ? "OK" : live?.error ? "Unreachable" : st;
                     let s3 = st;
+                    let readAt: number | null | undefined = undefined;
                     if (kind === "leak") {
                       c2 = leakLabel(live);
                       c3 = (live?.leak?.detectors || []).map((d) => d.detector_state || d.status).filter(Boolean).join(", ") || "—";
                       s3 = live?.leak?.status || st;
+                      readAt = live?.leak?.read_at;
                     } else if (kind === "system") {
                       c2 = live?.system?.power_state || "—";
                       c3 = live?.system?.model || live?.product || "—";
                       s3 = live?.system?.status || st;
+                      readAt = live?.system?.read_at;
                     } else if (kind === "psu") {
                       c2 = fmtW(live?.power?.watts);
                       c3 = live?.power?.psu_count ? `${live.power.psu_count} PSU` : "Chassis HSC";
                       s3 = live?.power?.status || st;
+                      readAt = live?.power?.read_at;
                     }
                     return (
                       <tr key={row.key} onClick={() => pick(row)}>
                         <td>
                           {slot}
-                          <small>{row.rack.label}</small>
+                          <small title={row.rack.label}>{row.rack.label}</small>
                         </td>
-                        <td>{host}</td>
-                        <td data-status={kind === "compute" ? undefined : s3}>{c2}</td>
+                        <td title={host}>{host}</td>
+                        <td data-status={kind === "compute" ? undefined : s3}>
+                          <span className="telem-reading">
+                            <span>{c2}</span>
+                            <Stamp ts={readAt} />
+                          </span>
+                        </td>
                         <td data-status={s3}>{c3}</td>
                       </tr>
                     );
@@ -1881,6 +1949,130 @@ function ScalarChart({
   );
 }
 
+const STATUS_RANK: Record<string, number> = { ok: 0, warning: 1, critical: 2 };
+
+type StatusField = "leak" | "temperature" | "system" | "power_shelf" | "psu" | "fans";
+
+type StatusPoint = {
+  t: number;
+  leak?: string | null;
+  temperature?: string | null;
+  system?: string | null;
+  power_shelf?: string | null;
+  psu?: string | null;
+  fans?: string | null;
+};
+
+function latestStatusTime(points: StatusPoint[] | undefined, field: StatusField): number | null {
+  if (!points?.length) return null;
+  for (let i = points.length - 1; i >= 0; i -= 1) {
+    if (STATUS_RANK[String(points[i][field] || "")] != null) return points[i].t;
+  }
+  return null;
+}
+
+function StatusChart({
+  points,
+  field,
+  windowSec,
+  label,
+}: {
+  points: StatusPoint[];
+  field: StatusField;
+  windowSec: number;
+  label: string;
+}) {
+  const samples = points
+    .map((point) => ({ t: point.t, status: String(point[field] || "") }))
+    .filter((point) => STATUS_RANK[point.status] != null)
+    .sort((a, b) => a.t - b.t);
+  if (!samples.length) return <p className="widget-empty">Collecting {label.toLowerCase()} history</p>;
+  const W = 600;
+  const H = 120;
+  // The axis is the selected range, not the span of the samples. A leak that
+  // stays critical is one full-width line; a new sample of the same status
+  // does not shorten it or slide the older steps.
+  const span = Math.max(windowSec, 1);
+  const end = samples[samples.length - 1].t;
+  const start = end - span;
+  const x = (t: number) => ((t - start) / span) * W;
+  const y = (rank: number) => H - 10 - (rank / 2) * (H - 20);
+  const changes: { t: number; status: string }[] = [];
+  for (const sample of samples) {
+    const prev = changes[changes.length - 1];
+    if (!prev || prev.status !== sample.status) changes.push(sample);
+  }
+  let carry = changes[0].status;
+  const interior: { t: number; status: string }[] = [];
+  for (const change of changes) {
+    if (change.t <= start) {
+      carry = change.status;
+      continue;
+    }
+    const held = interior.length ? interior[interior.length - 1].status : carry;
+    if (change.status === held) continue;
+    interior.push(change.t >= end ? { t: end, status: change.status } : change);
+  }
+  const knots = [{ t: start, status: carry }, ...interior];
+  if (knots[knots.length - 1].t < end) knots.push({ t: end, status: knots[knots.length - 1].status });
+  const segs: { status: string; pts: { t: number; rank: number }[] }[] = [];
+  for (let i = 0; i < knots.length - 1; i += 1) {
+    const from = knots[i];
+    const to = knots[i + 1];
+    segs.push({
+      status: from.status,
+      pts: [
+        { t: from.t, rank: STATUS_RANK[from.status] },
+        { t: to.t, rank: STATUS_RANK[from.status] },
+      ],
+    });
+    if (to.status !== from.status) {
+      segs.push({
+        status: to.status,
+        pts: [
+          { t: to.t, rank: STATUS_RANK[from.status] },
+          { t: to.t, rank: STATUS_RANK[to.status] },
+        ],
+      });
+    }
+  }
+  const ticks = [
+    { y: 0, text: "Critical" },
+    { y: 50, text: "Warn" },
+    { y: 100, text: "OK" },
+  ];
+  return (
+    <div className="chart-plot">
+      <div className="chart-y" aria-hidden>
+        {ticks.map((tick) => (
+          <span key={tick.y} style={{ top: `${tick.y}%`, transform: tickTransform(tick.y) }}>
+            {tick.text}
+          </span>
+        ))}
+      </div>
+      <svg className="net-svg" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={`${label} status`}>
+        <line x1="0" x2={W} y1={y(1)} y2={y(1)} className="net-grid" />
+        {segs.map((seg, index) => (
+          <polyline
+            key={`${seg.status}-${index}`}
+            points={seg.pts.map((point) => `${x(point.t).toFixed(1)},${y(point.rank).toFixed(1)}`).join(" ")}
+            fill="none"
+            className="status-line"
+            data-status={seg.status}
+            strokeWidth="1.8"
+            vectorEffect="non-scaling-stroke"
+          />
+        ))}
+      </svg>
+      <div className="chart-x">
+        {[start, start + span / 2, end].map((stamp, index) => (
+          <span key={`${index}-${stamp}`}>{axisTime(stamp, span)}</span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 type ClusterAlert = { id: "leak" | "power" | "gpu"; title: string; detail: string };
 
 function overviewAlerts(
@@ -2036,10 +2228,10 @@ function telemCaption(range: TelemRange, times: number[]): string {
   return `Last ${text} d`;
 }
 
-// The next pull starts as soon as this one finishes. The floor only applies
-// when the call itself returned faster than this, so a quick read does not spin.
-const CARD_POLL_MIN_MS = 200;
-const CHART_POLL_MIN_MS = 1000;
+// Wait this long after a response before the next pull. A fast API must not
+// repaint the dashboard in a tight loop.
+const CARD_POLL_MIN_MS = 2000;
+const CHART_POLL_MIN_MS = 4000;
 
 export function OverviewDash() {
   const [data, setData] = useState<ClusterMetrics | null>(null);
@@ -2088,6 +2280,9 @@ export function OverviewDash() {
           .clusterMetrics(params)
           .then((d) => {
             if (cancelled) return;
+            const stamp = cardStamp(d);
+            if (stamp === seenCards) return;
+            seenCards = stamp;
             setData((prev) => ({
               ...d,
               series: d.series?.length ? d.series : (prev?.series ?? []),
@@ -2101,7 +2296,11 @@ export function OverviewDash() {
         api
           .clusterPower()
           .then((d) => {
-            if (!cancelled) setPower(d);
+            if (cancelled) return;
+            const stamp = powerStamp(d);
+            if (stamp === seenPower) return;
+            seenPower = stamp;
+            setPower(d);
           })
           .catch(() => {
             /* limiter is additive; metrics still render */
@@ -2123,6 +2322,42 @@ export function OverviewDash() {
         cardsBusy = false;
       });
     };
+    const cardStamp = (d: ClusterMetrics) => {
+      const n = d.now;
+      const h = d.health;
+      const last = d.series?.[d.series.length - 1];
+      return [
+        d.series?.length ?? 0,
+        last?.t ?? 0,
+        Math.round(n.power_kw * 10),
+        Math.round(n.gpu_pct),
+        Math.round((n.gpu_kw ?? 0) * 10),
+        Math.round(n.cpu_pct),
+        h?.sampled_at ?? 0,
+        h?.leak?.status,
+        h?.leak?.counts?.leak ?? "",
+        h?.temperature?.status,
+        h?.temperature?.celsius ?? "",
+        h?.system?.value ?? "",
+        h?.power_shelf?.status,
+        h?.psu?.value ?? "",
+        h?.fans?.value ?? "",
+        h?.node_count ?? 0,
+      ].join("|");
+    };
+    const chartStamp = (d: ClusterMetrics) => {
+      const last = d.series?.[d.series.length - 1];
+      const telem = d.telemetry;
+      const tail = telem?.[telem.length - 1];
+      return `${d.series?.length ?? 0}:${last?.t ?? 0}:${telem?.length ?? 0}:${tail?.t ?? ""}`;
+    };
+    const powerStamp = (d: PowerLimiterData) => {
+      const racks = (d.racks ?? []).map((rack) => `${rack.id}:${Math.round((rack.consumed_kw ?? 0) * 10)}`).join(",");
+      return `${d.mode}:${Math.round(d.budget_kw * 10)}:${d.racks_on ?? ""}:${Math.round((d.envelope_kw ?? 0) * 10)}:${d.threshold_pct ?? d.stay_under_pct ?? ""}:${racks}`;
+    };
+    let seenCards = "";
+    let seenChart = "";
+    let seenPower = "";
     const loadChart = () => {
       if (cancelled || chartBusy) return Promise.resolve();
       const params = paramsFor(false);
@@ -2132,6 +2367,9 @@ export function OverviewDash() {
         .clusterMetrics(params)
         .then((d) => {
           if (cancelled) return;
+          const stamp = chartStamp(d);
+          if (stamp === seenChart) return;
+          seenChart = stamp;
           setData((prev) => ({
             ...d,
             series: d.series?.length ? d.series : (prev?.series ?? []),
@@ -2157,11 +2395,9 @@ export function OverviewDash() {
     };
     const arm = (fn: () => Promise<unknown>, minGap: number, slot: "cards" | "chart") => {
       if (cancelled) return;
-      const t0 = performance.now();
       fn().finally(() => {
         if (cancelled) return;
-        const wait = Math.max(0, minGap - (performance.now() - t0));
-        const id = window.setTimeout(() => arm(fn, minGap, slot), wait);
+        const id = window.setTimeout(() => arm(fn, minGap, slot), minGap);
         if (slot === "cards") cardsTimer = id;
         else chartTimer = id;
       });
@@ -2491,6 +2727,7 @@ export function OverviewDash() {
           power={power}
           history={nodeHist}
           historyWindow={TELEM_RANGES.find((opt) => opt.id === telemRange)?.seconds ?? 86400}
+          series={data?.telemetry}
           onClose={() => setTelem(null)}
           onPick={pickNode}
         />
@@ -2605,6 +2842,9 @@ export function OverviewDash() {
             <h2>Temperature</h2>
             <span className="net-legend-inline">
               <i data-k="tx" /> hottest {registered ? fmtC(health?.temperature?.celsius) : dash}
+              {registered ? (
+                <em className="telem-stamp">{formatSampleTime(health?.temperature?.read_at ?? health?.sampled_at) || ""}</em>
+              ) : null}
             </span>
           </header>
           {registered ? (
@@ -2629,6 +2869,9 @@ export function OverviewDash() {
             <h2>PSU power</h2>
             <span className="net-legend-inline">
               <i data-k="tx" /> {registered ? fmtW(health?.psu?.watts) : dash}
+              {registered ? (
+                <em className="telem-stamp">{formatSampleTime(health?.psu?.read_at ?? health?.sampled_at) || ""}</em>
+              ) : null}
             </span>
           </header>
           {registered ? (

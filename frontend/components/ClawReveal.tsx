@@ -4,13 +4,17 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useRef,
   useState,
   type CSSProperties,
   type ReactNode,
 } from "react";
+import { usePathname } from "next/navigation";
 
-type Phase = "idle" | "armed" | "slash" | "shred";
+import { useUiTheme } from "@/lib/ui-theme";
+
+type Phase = "idle" | "armed" | "slash" | "shred" | "cover" | "out";
 
 type ClawApi = {
   active: boolean;
@@ -60,15 +64,8 @@ function PowerGrid() {
           <stop offset="50%" stopColor="#ff4d45" stopOpacity="0.95" />
           <stop offset="100%" stopColor="#e10600" stopOpacity="0.15" />
         </linearGradient>
-        <filter id="claw-glow" x="-20%" y="-20%" width="140%" height="140%">
-          <feGaussianBlur stdDeviation="2.4" result="b" />
-          <feMerge>
-            <feMergeNode in="b" />
-            <feMergeNode in="SourceGraphic" />
-          </feMerge>
-        </filter>
       </defs>
-      <g className="claw-power-fill" filter="url(#claw-glow)">
+      <g className="claw-power-fill">
         {[180, 420, 780, 1020].map((x, i) => (
           <g key={x} className="claw-hall" style={{ animationDelay: `${i * 90}ms` }}>
             <rect x={x - 88} y="210" width="176" height="380" rx="4" />
@@ -78,7 +75,7 @@ function PowerGrid() {
           </g>
         ))}
       </g>
-      <g className="claw-power-bus" filter="url(#claw-glow)">
+      <g className="claw-power-bus">
         <path className="bus" d="M40 160 H1160" />
         <path className="bus" d="M40 640 H1160" />
         <path className="bus" d="M180 160 V640" />
@@ -99,24 +96,119 @@ function PowerGrid() {
   );
 }
 
+/** Snow over the winter plate revealed after sign-in. Motion is transform-only. */
+const REVEAL_FLAKES = [
+  { left: "8%", size: 3, dur: "8.5s", delay: "-1s", drift: "10px" },
+  { left: "18%", size: 5, dur: "11s", delay: "-4s", drift: "-16px" },
+  { left: "29%", size: 3, dur: "9s", delay: "-7s", drift: "12px" },
+  { left: "41%", size: 7, dur: "13s", delay: "-2s", drift: "-8px" },
+  { left: "52%", size: 4, dur: "10s", delay: "-6s", drift: "18px" },
+  { left: "63%", size: 3, dur: "8s", delay: "-3.5s", drift: "-12px" },
+  { left: "74%", size: 6, dur: "12s", delay: "-8s", drift: "14px" },
+  { left: "86%", size: 4, dur: "9.5s", delay: "-5s", drift: "-10px" },
+  { left: "14%", size: 4, dur: "14s", delay: "-9s", drift: "8px" },
+  { left: "47%", size: 3, dur: "11.5s", delay: "-1.5s", drift: "-14px" },
+  { left: "69%", size: 5, dur: "15s", delay: "-6.5s", drift: "16px" },
+  { left: "93%", size: 3, dur: "10.5s", delay: "-4.5s", drift: "-6px" },
+] as const;
+
+function HolidayPass() {
+  return (
+    <div className="claw-power claw-holiday">
+      <img className="claw-holiday-plate" src="/brand/claw-holiday.jpg?v=2" alt="" />
+      <div className="claw-holiday-snow">
+        {REVEAL_FLAKES.map((flake) => (
+          <span
+            key={`${flake.left}-${flake.delay}`}
+            className="claw-flake"
+            style={
+              {
+                left: flake.left,
+                ["--s" as string]: `${flake.size}px`,
+                ["--dur" as string]: flake.dur,
+                ["--delay" as string]: flake.delay,
+                ["--drift" as string]: flake.drift,
+              } as CSSProperties
+            }
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function prefersReducedMotion() {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
 export function ClawRevealProvider({ children }: { children: ReactNode }) {
+  const { theme } = useUiTheme();
+  const pathname = usePathname();
   const [phase, setPhase] = useState<Phase>("idle");
+  const [swipe, setSwipe] = useState(false);
+  const [falling, setFalling] = useState(false);
   const shardRefs = useRef<(HTMLDivElement | null)[]>([]);
   const finishRef = useRef<(() => void) | null>(null);
+  const timers = useRef<number[]>([]);
+  const exiting = useRef(false);
+
+  const clearTimers = () => {
+    for (const id of timers.current) window.clearTimeout(id);
+    timers.current = [];
+  };
+
+  const later = (ms: number, fn: () => void) => {
+    const id = window.setTimeout(fn, ms);
+    timers.current.push(id);
+  };
 
   const clearShards = () => {
     for (const pane of shardRefs.current) pane?.replaceChildren();
   };
 
-  const disarm = useCallback(() => {
-    setPhase("idle");
-    finishRef.current?.();
+  const dropCurtain = () => {
+    delete document.documentElement.dataset.claw;
+  };
+
+  const finish = useCallback(() => {
+    if (!finishRef.current && !exiting.current) return;
+    const done = finishRef.current;
     finishRef.current = null;
+    exiting.current = false;
+    clearTimers();
+    dropCurtain();
+    setSwipe(false);
+    setFalling(false);
+    setPhase("idle");
     clearShards();
+    done?.();
+  }, []);
+
+  const startExit = useCallback(() => {
+    if (exiting.current) return;
+    exiting.current = true;
+    setPhase("out");
+    const id = window.setTimeout(() => finish(), 460);
+    timers.current.push(id);
+  }, [finish]);
+
+  const disarm = useCallback(() => {
+    exiting.current = false;
+    clearTimers();
+    dropCurtain();
+    setSwipe(false);
+    setFalling(false);
+    setPhase("idle");
+    clearShards();
+    const done = finishRef.current;
+    finishRef.current = null;
+    done?.();
   }, []);
 
   const arm = useCallback(() => {
-    const src = document.querySelector(".login") as HTMLElement | null;
+    if (prefersReducedMotion()) return;
+    document.documentElement.dataset.claw = "on";
+    const src = document.querySelector("main.login") as HTMLElement | null;
     for (const pane of shardRefs.current) {
       if (pane) fillShard(pane, src);
     }
@@ -124,30 +216,46 @@ export function ClawRevealProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const play = useCallback(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (prefersReducedMotion()) {
       disarm();
       return Promise.resolve();
     }
-    setPhase("slash");
     return new Promise<void>((resolve) => {
       finishRef.current = resolve;
-      window.setTimeout(() => setPhase("shred"), 480);
-      window.setTimeout(() => {
-        setPhase("idle");
-        resolve();
-        finishRef.current = null;
-        clearShards();
-      }, 1750);
+      setSwipe(true);
+      setPhase("slash");
+      // Slash plays through, then the sheet falls. Flags stay on so the
+      // motion is not restarted when the phase attribute changes.
+      later(720, () => {
+        setFalling(true);
+        setPhase("shred");
+      });
+      later(2620, () => setPhase("cover"));
+      later(9000, () => startExit());
     });
-  }, [disarm]);
+  }, [disarm, startExit]);
+
+  useEffect(() => {
+    if (phase !== "cover") return;
+    if (!pathname || pathname === "/login") return;
+    const id = window.setTimeout(() => startExit(), 90);
+    return () => window.clearTimeout(id);
+  }, [phase, pathname, startExit]);
 
   const active = phase !== "idle";
 
   return (
     <ClawContext.Provider value={{ active, arm, play, disarm }}>
       {children}
-      <div className="claw-stage" data-phase={phase} aria-hidden={!active}>
-        <PowerGrid />
+      <div
+        className="claw-stage"
+        data-phase={phase}
+        data-swipe={swipe ? "true" : undefined}
+        data-falling={falling ? "true" : undefined}
+        data-holiday={theme === "christmas" ? "true" : undefined}
+        aria-hidden={!active}
+      >
+        {theme === "christmas" ? <HolidayPass /> : <PowerGrid />}
         {SHARDS.map((shard, i) => (
           <div
             key={i}
@@ -160,7 +268,7 @@ export function ClawRevealProvider({ children }: { children: ReactNode }) {
                 "--clip": shard.clip,
                 "--dx": shard.dx,
                 "--rot": shard.rot,
-                "--delay": `${i * 55}ms`,
+                "--delay": `${i * 48}ms`,
               } as CSSProperties
             }
           />

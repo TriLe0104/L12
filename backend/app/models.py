@@ -76,6 +76,10 @@ class User(Base):
     org: Mapped[str | None] = mapped_column(String(120), nullable=True)
     role: Mapped[Role] = mapped_column(Enum(Role, native_enum=False), default=Role.VIEWER)
     avatar_url: Mapped[str | None] = mapped_column(String(1000), nullable=True)
+    # Layout the person set for themselves (provision column widths, and similar).
+    ui_prefs: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    # Closet points, item counts, and what Mona is wearing. See app/loot.py.
+    loot: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     password_hash: Mapped[str | None] = mapped_column(String(255), nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     is_pending: Mapped[bool] = mapped_column(Boolean, default=False)
@@ -533,7 +537,7 @@ class MaxLpsShelf(Base):
 
 
 class ClusterHealthSample(Base):
-    """Hottest temperature and summed PSU watts for the 1 day / 3 day / 1 week graphs."""
+    """Hottest temperature, summed PSU watts, and sensor status for the history graphs."""
 
     __tablename__ = "cluster_health_samples"
 
@@ -543,6 +547,8 @@ class ClusterHealthSample(Base):
     psu_w: Mapped[float | None] = mapped_column(Float, nullable=True)
     # Per-node [bmc_ip, node_index, rack_id, hottest_c, psu_watts]. Null on the fast cluster rows.
     nodes: Mapped[list | None] = mapped_column(JSON, nullable=True)
+    # Rollup status for leak, temperature, system, power shelf, PSU, and fans.
+    status: Mapped[dict | None] = mapped_column(JSON, nullable=True)
 
 
 class GpuWattSample(Base):
@@ -700,6 +706,50 @@ STAGE_META: dict[Stage, dict[str, str]] = {
     Stage.IN_PROGRESS: {"label": "IN PROGRESS", "tone": "blue"},
     Stage.COMPLETED: {"label": "COMPLETED", "tone": "green"},
 }
+
+class PredictionMarket(Base):
+    """A yes/no question. Points on each side set the price and the payout."""
+
+    __tablename__ = "prediction_markets"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    title: Mapped[str] = mapped_column(String(160))
+    detail: Mapped[str] = mapped_column(String(400), default="")
+    status: Mapped[str] = mapped_column(String(16), default="open", index=True)
+    outcome: Mapped[str | None] = mapped_column(String(8), nullable=True)
+    yes_points: Mapped[int] = mapped_column(Integer, default=0)
+    no_points: Mapped[int] = mapped_column(Integer, default=0)
+    history: Mapped[list | None] = mapped_column(JSON, nullable=True)
+    created_by: Mapped[str] = mapped_column(String(36), index=True)
+    creator_name: Mapped[str] = mapped_column(String(160), default="")
+    created_at: Mapped[datetime] = mapped_column(default=_now)
+    closes_at: Mapped[datetime | None] = mapped_column(nullable=True)
+    resolved_at: Mapped[datetime | None] = mapped_column(nullable=True)
+
+
+class PredictionPosition(Base):
+    __tablename__ = "prediction_positions"
+    __table_args__ = (UniqueConstraint("market_id", "user_id", name="uq_prediction_position"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    market_id: Mapped[str] = mapped_column(String(36), index=True)
+    user_id: Mapped[str] = mapped_column(String(36), index=True)
+    yes_points: Mapped[int] = mapped_column(Integer, default=0)
+    no_points: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class PredictionTrade(Base):
+    __tablename__ = "prediction_trades"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    market_id: Mapped[str] = mapped_column(String(36), index=True)
+    user_id: Mapped[str] = mapped_column(String(36), index=True)
+    user_name: Mapped[str] = mapped_column(String(160), default="")
+    side: Mapped[str] = mapped_column(String(8))
+    points: Mapped[int] = mapped_column(Integer)
+    price: Mapped[float] = mapped_column(Float)
+    created_at: Mapped[datetime] = mapped_column(default=_now)
+
 
 STATUS_META: dict[POStatus, dict[str, str]] = {
     POStatus.NEED_MATERIAL_SIZE: {"label": "Need Material Size", "tone": "slate"},

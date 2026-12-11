@@ -4,7 +4,7 @@
 
 .ui-theme-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
   gap: 1rem;
 }
 
@@ -86,6 +86,22 @@
   background: #fff;
   border-radius: 3px;
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+}
+
+.ui-theme-card[data-skin="christmas"] .ui-theme-preview {
+  background: #fff;
+}
+
+.ui-theme-card[data-skin="christmas"] .ui-theme-preview i {
+  grid-row: 1 / -1;
+  background: linear-gradient(#9b1b24, #6e1016);
+  border-radius: 4px;
+}
+
+.ui-theme-card[data-skin="christmas"] .ui-theme-preview span {
+  background: #fff;
+  border-radius: 3px;
+  box-shadow: inset 0 -2px 0 #1f8a4c, 0 1px 2px rgba(155, 27, 36, 0.08);
 }
 
 .ui-set-card {
@@ -210,6 +226,226 @@
 
 .ui-sop-list .btn {
   margin-left: auto;
+}
+
+.hat-slot {
+  position: relative;
+  width: min(100%, 28rem);
+  height: 24rem;
+  margin-top: 0.85rem;
+  overflow: hidden;
+  border-radius: 0.35rem;
+  background: #f6f3f1;
+}
+
+.hat-zoom {
+  position: absolute;
+  left: 7rem;
+  top: 7.5rem;
+  transform: scale(2.2);
+  transform-origin: top left;
+}
+
+.hat-picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin: 0.15rem 0 0.75rem;
+}
+
+.hat-pick {
+  width: 4.7rem;
+  min-height: 4.4rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.2rem;
+  padding: 0.35rem 0.3rem 0.4rem;
+  border: 1px solid var(--rule);
+  border-radius: 0.4rem;
+  background: var(--panel);
+  color: inherit;
+  cursor: pointer;
+}
+
+.hat-pick img {
+  width: 3.3rem;
+  height: 2.5rem;
+  object-fit: contain;
+  max-width: none;
+  pointer-events: none;
+}
+
+.hat-pick span {
+  font-size: 0.68rem;
+  line-height: 1.1;
+  color: var(--steel);
+}
+
+.hat-pick-none {
+  display: grid;
+  place-items: center;
+  width: 3.3rem;
+  height: 2.5rem;
+  font-size: 0.75rem;
+}
+
+.hat-pick[data-on="true"] {
+  border-color: var(--signal);
+  box-shadow: 0 0 0 3px var(--signal-wash);
+}
+
+.hat-fab {
+  position: relative;
+  box-sizing: content-box;
+  width: 5.2rem;
+  height: 5.2rem;
+  padding: 4px;
+  border: 3px solid #111;
+  border-radius: 0.28rem;
+  background: #fff;
+  box-shadow: 4px 5px 0 #111;
+  user-select: none;
+}
+
+.hat-fab[data-skin="scc"] {
+  border-color: #0d3b7a;
+  box-shadow: 4px 5px 0 #0d3b7a;
+}
+
+.hat-fab[data-skin="scc"] .hat-x {
+  border-color: #0d3b7a;
+  color: #0d3b7a;
+  box-shadow: 2px 2px 0 #1d4ed8;
+}
+
+.hat-fab[data-skin="christmas"] {
+  border-color: #146c3a;
+  box-shadow: 4px 5px 0 #9b1b24;
+}
+
+.hat-face {
+  position: relative;
+  display: block;
+  width: 5.2rem;
+  height: 5.2rem;
+}
+
+.hat-cat {
+  display: block;
+  width: 5.2rem;
+  height: 5.2rem;
+  max-width: none;
+  max-height: none;
+  object-fit: cover;
+  object-position: 50% 50%;
+  background: #000;
+  pointer-events: none;
+}
+
+.hat-piece {
+  position: absolute;
+  z-index: 2;
+  height: auto;
+  touch-action: none;
+  cursor: grab;
+}
+
+.hat-piece:active {
+  cursor: grabbing;
+}
+
+.hat-piece img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  pointer-events: none;
+  user-select: none;
+}
+
+.hat-piece:focus-visible {
+  outline: 2px solid #9b1b24;
+  outline-offset: 2px;
+}
+
+.hat-rotate {
+  position: absolute;
+  left: 50%;
+  top: -0.85rem;
+  z-index: 3;
+  width: 0.72rem;
+  height: 0.72rem;
+  margin-left: -0.36rem;
+  box-sizing: border-box;
+  border: 2px solid #1d4ed8;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 2px 2px 0 #93c5fd;
+  cursor: grab;
+  touch-action: none;
+}
+
+.hat-rotate::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  width: 2px;
+  height: 0.35rem;
+  background: #1d4ed8;
+}
+
+.hat-handle {
+  position: absolute;
+  right: -0.28rem;
+  bottom: -0.28rem;
+  z-index: 3;
+  width: 0.72rem;
+  height: 0.72rem;
+  box-sizing: border-box;
+  border: 2px solid #9b1b24;
+  background: #fff;
+  box-shadow: 2px 2px 0 #146c3a;
+  cursor: nwse-resize;
+  touch-action: none;
+}
+
+.hat-piece:active .hat-handle {
+  cursor: nwse-resize;
+}
+
+.hat-x {
+  position: absolute;
+  top: -0.4rem;
+  right: -0.4rem;
+  z-index: 4;
+  width: 1.35rem;
+  height: 1.35rem;
+  display: grid;
+  place-items: center;
+  border: 2px solid #111;
+  background: #fff;
+  color: #111;
+  box-shadow: 2px 2px 0 #e10600;
+  font-family: var(--font-ui), Impact, "Arial Black", sans-serif;
+  font-size: 1rem;
+  font-weight: 800;
+  line-height: 1;
+  pointer-events: none;
+}
+
+@media (max-width: 720px) {
+  .hat-slot {
+    height: 18rem;
+  }
+  .hat-zoom {
+    left: 3.2rem;
+    top: 5rem;
+    transform: scale(1.65);
+  }
 }
 
 @media (max-width: 720px) {
