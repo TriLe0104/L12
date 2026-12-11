@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { api } from "@/lib/api";
+import { newId } from "@/lib/id";
 import type { InventoryNode } from "@/lib/cluster";
 import type { PickedNode } from "@/components/PodPowerBoard";
 
@@ -149,7 +150,7 @@ export function NodeConsole({ picked, onClose }: { picked: PickedNode; onClose: 
       setViewUrl(null);
       setJump("ssh");
       setSshCmd("");
-      setSshLines([{ id: crypto.randomUUID(), kind: "sys", text: `ssh ${osUser}@${osIp}` }]);
+      setSshLines([{ id: newId(), kind: "sys", text: `ssh ${osUser}@${osIp}` }]);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not open SSH");
     } finally {
@@ -162,24 +163,24 @@ export function NodeConsole({ picked, onClose }: { picked: PickedNode; onClose: 
     if (!cmd || sshBusy) return;
     const target = node?.id || osIp;
     setSshCmd("");
-    setSshLines((cur) => [...cur, { id: crypto.randomUUID(), kind: "cmd", text: `$ ${cmd}` }]);
+    setSshLines((cur) => [...cur, { id: newId(), kind: "cmd", text: `$ ${cmd}` }]);
     setSshBusy(true);
     try {
       const out = await api.agentConsole(target, cmd, "os");
       setSshLines((cur) => {
         const next = [...cur];
         if (out.via === "hop" && !cur.some((line) => line.text.includes("PXE hop"))) {
-          next.push({ id: crypto.randomUUID(), kind: "sys", text: "connected through the PXE hop" });
+          next.push({ id: newId(), kind: "sys", text: "connected through the PXE hop" });
         }
-        if (out.stdout) next.push({ id: crypto.randomUUID(), kind: "out", text: out.stdout });
-        if (out.stderr) next.push({ id: crypto.randomUUID(), kind: "err", text: out.stderr });
-        if (out.error) next.push({ id: crypto.randomUUID(), kind: "err", text: out.error });
-        if (out.exit != null) next.push({ id: crypto.randomUUID(), kind: "sys", text: `exit ${out.exit}` });
+        if (out.stdout) next.push({ id: newId(), kind: "out", text: out.stdout });
+        if (out.stderr) next.push({ id: newId(), kind: "err", text: out.stderr });
+        if (out.error) next.push({ id: newId(), kind: "err", text: out.error });
+        if (out.exit != null) next.push({ id: newId(), kind: "sys", text: `exit ${out.exit}` });
         return next;
       });
     } catch (err) {
       const msg = err instanceof Error ? err.message : "SSH failed";
-      setSshLines((cur) => [...cur, { id: crypto.randomUUID(), kind: "err", text: msg }]);
+      setSshLines((cur) => [...cur, { id: newId(), kind: "err", text: msg }]);
     } finally {
       setSshBusy(false);
     }

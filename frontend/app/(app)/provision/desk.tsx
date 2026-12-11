@@ -6,6 +6,7 @@ import { FirmwareDesk } from "@/components/FirmwareDesk";
 import { ThemeDialog } from "@/components/ThemeDialog";
 import { api } from "@/lib/api";
 import { canEdit, useAuth } from "@/lib/auth";
+import { newId } from "@/lib/id";
 import type { InventoryNode, ProvisionRack, ProvisionSnapshot } from "@/lib/cluster";
 import type { ProvisionColId, ProvisionCols } from "@/lib/types";
 
@@ -417,7 +418,7 @@ export function ProvisionDesk({ forcedTab }: { forcedTab?: "nodes" | "firmware" 
               .filter((server) => server && server.host && server.username)
               .map((server) => ({
                 ...server,
-                id: server.id || crypto.randomUUID(),
+                id: server.id || newId(),
                 reachability: "unknown" as const,
                 detail: undefined,
               }));
@@ -670,7 +671,7 @@ export function ProvisionDesk({ forcedTab }: { forcedTab?: "nodes" | "firmware" 
     setSshOn(true);
     setDetailsOpen(false);
     setSshCmd("");
-    setSshLines([{ id: crypto.randomUUID(), kind: "sys", text: `ssh ${user}@${host}` }]);
+    setSshLines([{ id: newId(), kind: "sys", text: `ssh ${user}@${host}` }]);
   }
 
   async function runSsh(command: string) {
@@ -679,24 +680,24 @@ export function ProvisionDesk({ forcedTab }: { forcedTab?: "nodes" | "firmware" 
     if (!cmd) return;
     const node = sshOnly(focused.kind) ? focused.id : (focused.os_ip || focused.name || "").trim();
     setSshCmd("");
-    setSshLines((cur) => [...cur, { id: crypto.randomUUID(), kind: "cmd", text: `$ ${cmd}` }]);
+    setSshLines((cur) => [...cur, { id: newId(), kind: "cmd", text: `$ ${cmd}` }]);
     setSshBusy(true);
     try {
       const out = await api.agentConsole(node, cmd, sshOnly(focused.kind) ? "os" : undefined);
       setSshLines((cur) => {
         const next = [...cur];
         if (out.via === "hop" && !cur.some((line) => line.text.includes("PXE hop"))) {
-          next.push({ id: crypto.randomUUID(), kind: "sys", text: "connected through the PXE hop" });
+          next.push({ id: newId(), kind: "sys", text: "connected through the PXE hop" });
         }
-        if (out.stdout) next.push({ id: crypto.randomUUID(), kind: "out", text: out.stdout });
-        if (out.stderr) next.push({ id: crypto.randomUUID(), kind: "err", text: out.stderr });
-        if (out.error) next.push({ id: crypto.randomUUID(), kind: "err", text: out.error });
-        if (out.exit != null) next.push({ id: crypto.randomUUID(), kind: "sys", text: `exit ${out.exit}` });
+        if (out.stdout) next.push({ id: newId(), kind: "out", text: out.stdout });
+        if (out.stderr) next.push({ id: newId(), kind: "err", text: out.stderr });
+        if (out.error) next.push({ id: newId(), kind: "err", text: out.error });
+        if (out.exit != null) next.push({ id: newId(), kind: "sys", text: `exit ${out.exit}` });
         return next;
       });
     } catch (err) {
       const msg = err instanceof Error ? err.message : "SSH failed";
-      setSshLines((cur) => [...cur, { id: crypto.randomUUID(), kind: "err", text: msg }]);
+      setSshLines((cur) => [...cur, { id: newId(), kind: "err", text: msg }]);
     } finally {
       setSshBusy(false);
     }
@@ -911,7 +912,7 @@ export function ProvisionDesk({ forcedTab }: { forcedTab?: "nodes" | "firmware" 
       return;
     }
     const server: PxeServer = {
-      id: crypto.randomUUID(),
+      id: newId(),
       name: hopName.trim() || host,
       host,
       username: hopUser.trim() || "root",
@@ -1592,6 +1593,7 @@ export function ProvisionDesk({ forcedTab }: { forcedTab?: "nodes" | "firmware" 
           <p className="widget-meta" style={{ margin: "0 0 0.6rem" }}>
             Argus sync reads every saved PXE server and tags each rack with the server it came from. Connect a server to use it as the SSH hop.
           </p>
+          {error ? <p className="cluster-error">{error}</p> : null}
           <div className="provision-pxe-list">
             {pxeServers.length ? (
               pxeServers.map((server) => (
