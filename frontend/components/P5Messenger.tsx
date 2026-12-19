@@ -828,6 +828,8 @@ export function P5Messenger() {
   useEffect(() => {
     let dead = false;
     const pull = () => {
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
+      // Keep a quiet heartbeat for the FAB when the tab is visible.
       api
         .agentStatus()
         .then((s) => {
@@ -845,16 +847,18 @@ export function P5Messenger() {
         });
     };
     pull();
-    const t = window.setInterval(pull, 8000);
+    // Status is cheap metadata; stay quiet while the pane is closed.
+    const t = window.setInterval(pull, open ? 8000 : 30000);
     return () => {
       dead = true;
       window.clearInterval(t);
     };
-  }, []);
+  }, [open]);
 
   useEffect(() => {
     let dead = false;
     const pull = () => {
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
       api
         .agentJobs()
         .then((out) => {
@@ -883,7 +887,8 @@ export function P5Messenger() {
         });
     };
     pull();
-    const t = window.setInterval(pull, open ? 2000 : 8000);
+    // Closed FAB still watches for debriefs, but not on a hot clock.
+    const t = window.setInterval(pull, open ? 2000 : 15000);
     return () => {
       dead = true;
       window.clearInterval(t);

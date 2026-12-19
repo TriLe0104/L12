@@ -362,14 +362,27 @@ export default function TestingPage() {
   }, []);
 
   useEffect(() => {
-    if (!sanity?.job?.running && pane !== "sanity") return;
+    const running = Boolean(sanity?.job?.running);
+    if (!running && pane !== "sanity") return;
+    let stop = false;
     const tick = () => {
-      api.sanityStatus(rackSerial || undefined).then(setSanity).catch(() => {
-        /* keep last */
-      });
+      if (stop) return;
+      // Idle sanity pane only needs a rare refresh; running jobs stay hot.
+      api
+        .sanityStatus(rackSerial || undefined)
+        .then((row) => {
+          if (!stop) setSanity(row);
+        })
+        .catch(() => {
+          /* keep last */
+        });
     };
-    const id = window.setInterval(tick, 2500);
-    return () => window.clearInterval(id);
+    tick();
+    const id = window.setInterval(tick, running ? 2500 : 15000);
+    return () => {
+      stop = true;
+      window.clearInterval(id);
+    };
   }, [sanity?.job?.running, pane, rackSerial]);
 
   useEffect(() => {

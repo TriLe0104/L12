@@ -151,6 +151,11 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
+    // Drop the previous navigation watchdog when the route changes.
+    if (process.env.NODE_ENV === "development") window.clearInterval(devNavTimer);
+  }, [pathname]);
+
+  useEffect(() => {
     if (bounceKvmIframe()) return;
     if (!loading && !user) router.replace("/login");
   }, [loading, user, router]);

@@ -76,17 +76,19 @@ export function CommentThread({
   const [error, setError] = useState<string | null>(null);
   const [pos, setPos] = useState<CSSProperties>({});
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (opts?: { alive?: () => boolean }) => {
     setLoading(true);
     try {
       const rows = await api.listComments(poId, part);
+      if (opts?.alive && !opts.alive()) return;
       setComments(rows);
       onCountChange?.(rows.length);
       setError(null);
     } catch (err) {
+      if (opts?.alive && !opts.alive()) return;
       setError(err instanceof Error ? err.message : "Could not load comments");
     } finally {
-      setLoading(false);
+      if (!opts?.alive || opts.alive()) setLoading(false);
     }
     // onCountChange is a notification, not an input — keep it out of deps so an
     // inline parent callback cannot re-fetch in a loop.
@@ -94,7 +96,11 @@ export function CommentThread({
   }, [poId, part]);
 
   useEffect(() => {
-    void load();
+    let alive = true;
+    void load({ alive: () => alive });
+    return () => {
+      alive = false;
+    };
   }, [load]);
 
   useEffect(() => {

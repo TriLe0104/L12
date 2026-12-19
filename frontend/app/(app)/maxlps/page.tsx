@@ -235,7 +235,10 @@ export default function MaxLpsPage() {
 
   useEffect(() => {
     void load();
-    const id = window.setInterval(() => void load(), pollMs);
+    const id = window.setInterval(() => {
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
+      void load();
+    }, pollMs);
     return () => window.clearInterval(id);
   }, [load, pollMs]);
 
@@ -2217,6 +2220,7 @@ function GpuInspector({
     let stop = false;
     const pull = async () => {
       if (pullBusy.current || stop) return;
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
       pullBusy.current = true;
       try {
         const data = await api.maxlpsGpuCurve(gpu.id);
@@ -2245,7 +2249,8 @@ function GpuInspector({
       }
     };
     void pull();
-    const id = window.setInterval(pull, 1000);
+    // Live BMC curve is expensive; 2s is enough for the inspector chart.
+    const id = window.setInterval(pull, 2000);
     return () => {
       stop = true;
       window.clearInterval(id);
@@ -2273,6 +2278,10 @@ function GpuInspector({
           setHistPoints([]);
           setHistBounds(null);
         }
+        return;
+      }
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") {
+        if (!stop) timer = window.setTimeout(() => void pullHistory(), 5000);
         return;
       }
       const started = performance.now();

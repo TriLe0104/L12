@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 
 from fastapi import APIRouter, Depends, HTTPException, Request, WebSocket, status
 from pydantic import BaseModel, Field
@@ -164,7 +165,11 @@ def patch_node(node_id: str, body: NodeIn, _user: User = Depends(require_editor)
 
             inv.ensure_rack_for_node(db, node)
         except Exception:
-            pass
+            logging.getLogger(__name__).exception(
+                "ensure_rack_for_node failed for node %s hall %s",
+                node_id,
+                data.get("hall_name"),
+            )
     touch = {"bmc_ip", "bmc_mac", "bmc_user", "bmc_password"}
     if touch & set(data):
         filled = commit_enriched(db, node)

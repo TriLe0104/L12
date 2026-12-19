@@ -50,11 +50,12 @@ export default function UsersPage() {
   // Delete is Admin-only and never offered on your own row (mirrors the API).
   const canDeleteSelected = !!isAdmin && !!selected && selected.id !== me?.id;
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (opts?: { alive?: () => boolean }) => {
     // Below Manager the directory is closed, and there is nothing to browse anyway:
     // the only record you may see is your own, and the auth context already has it.
     // So don't ask -- a fetch here would 403 and leave the page empty.
     if (!canAdmin) {
+      if (opts?.alive && !opts.alive()) return;
       setUsers(me ? [me] : []);
       setSelectedId(me?.id ?? null);
       return;
@@ -63,15 +64,20 @@ export default function UsersPage() {
     if (query.trim()) params.q = query.trim();
     if (roleFilter) params.role = roleFilter;
     const list = await api.listUsers(params);
+    if (opts?.alive && !opts.alive()) return;
     setUsers(list);
     setSelectedId((current) => current ?? list[0]?.id ?? null);
   }, [canAdmin, me, query, roleFilter]);
 
   useEffect(() => {
+    let alive = true;
     const t = setTimeout(() => {
-      load().catch(() => undefined);
+      load({ alive: () => alive }).catch(() => undefined);
     }, 180);
-    return () => clearTimeout(t);
+    return () => {
+      alive = false;
+      clearTimeout(t);
+    };
   }, [load]);
 
   const loadOrgs = useCallback(() => {
@@ -87,8 +93,22 @@ export default function UsersPage() {
     setPasswordNote(null);
     setOrgNote(null);
     setPhotoError(null);
-    if (!selectedId) return setActivity([]);
-    api.userActivity(selectedId).then(setActivity).catch(() => setActivity([]));
+    if (!selectedId) {
+      setActivity([]);
+      return;
+    }
+    let stop = false;
+    api
+      .userActivity(selectedId)
+      .then((rows) => {
+        if (!stop) setActivity(rows);
+      })
+      .catch(() => {
+        if (!stop) setActivity([]);
+      });
+    return () => {
+      stop = true;
+    };
   }, [selectedId]);
 
   useEffect(() => {

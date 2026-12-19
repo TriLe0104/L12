@@ -149,28 +149,39 @@ function KnowledgeInner() {
   const [q, setQ] = useState("");
 
   useEffect(() => {
-    api.knowledge()
+    let stop = false;
+    api
+      .knowledge()
       .then((row) => {
+        if (stop) return;
         setDocs(row.docs);
         setNote(row.note || "");
         setGitlab(row.gitlab || "");
         const first = row.docs.find((doc) => doc.id !== "00-index") || row.docs[0];
         if (first) {
           return api.knowledgeDoc(first.id).then((full) => {
+            if (stop) return;
             setCurrent({ ...first, ...full, summary: full.summary || first.summary });
           });
         }
       })
-      .catch((err: Error) => setError(err.message));
+      .catch((err: Error) => {
+        if (!stop) setError(err.message);
+      });
+    return () => {
+      stop = true;
+    };
   }, []);
 
   useEffect(() => {
     if (!docId) return;
     const known = docs.find((doc) => doc.id === docId);
     if (!known && !docs.length) return;
+    let stop = false;
     api
       .knowledgeDoc(docId)
       .then((full) => {
+        if (stop) return;
         const row = {
           ...full,
           id: docId,
@@ -180,7 +191,12 @@ function KnowledgeInner() {
         };
         setCurrent(row);
       })
-      .catch((err: Error) => setError(err.message));
+      .catch((err: Error) => {
+        if (!stop) setError(err.message);
+      });
+    return () => {
+      stop = true;
+    };
   }, [docId, docs]);
 
   useEffect(() => {

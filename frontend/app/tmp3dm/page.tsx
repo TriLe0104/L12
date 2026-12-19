@@ -1,13 +1,20 @@
 "use client";
 
-// Temporary diagnostic page. Deleted after the 3DM investigation.
+// Temporary diagnostic page for 3DM model loading. Production builds redirect away.
 import { useEffect, useState } from "react";
 import type { BufferGeometry, Mesh } from "three";
+import { useRouter } from "next/navigation";
 
 export default function Tmp3dm() {
+  const router = useRouter();
   const [out, setOut] = useState("running…");
 
   useEffect(() => {
+    if (process.env.NODE_ENV === "production") {
+      router.replace("/cluster");
+      return;
+    }
+    let stop = false;
     void (async () => {
       const lines: string[] = [];
       const url = new URLSearchParams(location.search).get("url")!;
@@ -43,9 +50,16 @@ export default function Tmp3dm() {
       } catch (err) {
         lines.push(`THREW: ${err instanceof Error ? `${err.message}\n${err.stack}` : String(err)}`);
       }
-      setOut(lines.join("\n"));
+      if (!stop) setOut(lines.join("\n"));
     })();
-  }, []);
+    return () => {
+      stop = true;
+    };
+  }, [router]);
+
+  if (process.env.NODE_ENV === "production") {
+    return <div className="empty">Redirecting…</div>;
+  }
 
   return <pre id="out">{out}</pre>;
 }
