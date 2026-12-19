@@ -1,14 +1,27 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 
-import PlannerHall, { type HallTool } from "@/components/PlannerHall";
 import { PlannerSimHud } from "@/components/PlannerSimHud";
 import PlannerNetwork from "@/components/PlannerNetwork";
 import PlannerProjects from "@/components/PlannerProjects";
+import type { HallTool } from "@/components/PlannerHall";
 import { coolingNeed } from "@/lib/coolingPlan";
 import type { SimFault, SimFrame, SimJob, SimPower } from "@/lib/hallSim";
 import { addFabricSwitch, alignFabric, fabricLinks, fabricSignature, fabricStatus, removeFabricSwitch, RACK_UPLINKS } from "@/lib/fabricPlan";
+
+const PlannerHall = dynamic(() => import("@/components/PlannerHall"), {
+  ssr: false,
+  loading: () => (
+    <div className="planner-view" aria-busy="true">
+      <div className="planner-alert" role="status">
+        <b>Loading hall</b>
+        <span>Spinning up the 3D planner…</span>
+      </div>
+    </div>
+  ),
+});
 import {
   CATALOG,
   CUSTOM_RACK_MAX,

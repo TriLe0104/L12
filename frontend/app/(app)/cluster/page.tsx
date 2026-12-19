@@ -19,6 +19,7 @@ import type { Campus, ClusterOverview, ClusterRack, HallDetail, Telemetry } from
 import { formatKw } from "@/lib/cluster";
 import type { FwOverview } from "@/lib/firmware";
 import type { ZoomLevel } from "@/components/ClusterCanvas";
+import { pageVisible } from "@/lib/pageVisible";
 
 import "./cluster.css";
 import "./pod-power.css";
@@ -122,6 +123,7 @@ function ClusterPageInner() {
     if (tab !== "floor") return;
     let stop = false;
     const pull = () => {
+      if (!pageVisible()) return;
       Promise.all([
         api.firmwareOverview().catch(() => null),
         api.agentJobs().catch(() => null),
@@ -157,15 +159,17 @@ function ClusterPageInner() {
   const hudTelemetry: Telemetry | undefined =
     zoom.level === "cluster" ? campus?.telemetry : hudHall?.telemetry;
 
-  const loadOverview = useCallback(async () => {
+  const loadOverview = useCallback(async (opts?: { alive?: () => boolean }) => {
     const next = await api.clusterOverview();
+    if (opts?.alive && !opts.alive()) return;
     setOverview(next);
     if (next.name) setClusterName(next.name);
   }, []);
 
   const campusSig = useRef("");
-  const loadHalls = useCallback(async () => {
+  const loadHalls = useCallback(async (opts?: { alive?: () => boolean }) => {
     const campusData = await api.campus();
+    if (opts?.alive && !opts.alive()) return null;
     const sig = campusViewSig(campusData);
     if (sig !== campusSig.current) {
       campusSig.current = sig;
@@ -179,9 +183,10 @@ function ClusterPageInner() {
 
   useEffect(() => {
     let cancelled = false;
+    const alive = () => !cancelled;
     (async () => {
       try {
-        await Promise.all([loadOverview(), loadHalls()]);
+        await Promise.all([loadOverview({ alive }), loadHalls({ alive })]);
       } catch (err) {
         if (!cancelled) setError(err instanceof Error ? err.message : "Failed to load cluster");
       }
@@ -206,12 +211,18 @@ function ClusterPageInner() {
 
   useEffect(() => {
     if (tab !== "racks" && tab !== "floor") return;
+    let cancelled = false;
+    const alive = () => !cancelled;
     const id = window.setInterval(() => {
-      loadHalls().catch(() => {
+      if (!pageVisible()) return;
+      loadHalls({ alive }).catch(() => {
         /* keep last campus */
       });
     }, 5000);
-    return () => window.clearInterval(id);
+    return () => {
+      cancelled = true;
+      window.clearInterval(id);
+    };
   }, [tab, loadHalls]);
 
   function replaceRack(updated: ClusterRack) {
@@ -310,7 +321,7 @@ function ClusterPageInner() {
       setDialog(null);
       setSelectedIds([]);
       const list = await loadHalls();
-      setHallId(list[0]?.id ?? null);
+      setHallId(list?.[0]?.id ?? null);
       await loadOverview();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not delete hall");

@@ -2395,7 +2395,8 @@ export function OverviewDash() {
     };
     const arm = (fn: () => Promise<unknown>, minGap: number, slot: "cards" | "chart") => {
       if (cancelled) return;
-      fn().finally(() => {
+      const run = typeof document !== "undefined" && document.visibilityState === "hidden" ? Promise.resolve() : fn();
+      run.finally(() => {
         if (cancelled) return;
         const id = window.setTimeout(() => arm(fn, minGap, slot), minGap);
         if (slot === "cards") cardsTimer = id;
@@ -2426,6 +2427,10 @@ export function OverviewDash() {
     let timer = 0;
     const pull = () => {
       if (cancelled || busy) return;
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") {
+        timer = window.setTimeout(pull, 2000);
+        return;
+      }
       busy = true;
       const t0 = performance.now();
       api

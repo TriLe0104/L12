@@ -54,7 +54,14 @@ export function FirmwareDesk({ canEdit }: { canEdit: boolean }) {
         if (!stop) setError(err.message);
       });
     };
-    api.campus().then(setCampus).catch((err: Error) => setError(err.message));
+    api
+      .campus()
+      .then((row) => {
+        if (!stop) setCampus(row);
+      })
+      .catch((err: Error) => {
+        if (!stop) setError(err.message);
+      });
     pull();
     const timer = window.setInterval(pull, 4000);
     return () => {

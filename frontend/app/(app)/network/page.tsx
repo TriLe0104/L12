@@ -284,39 +284,44 @@ export default function NetworkPage() {
   const [cage, setCage] = useState("");
   const [history, setHistory] = useState<number[]>([]);
 
-  const loadTopo = useCallback(async (scan = false) => {
+  const loadTopo = useCallback(async (scan = false, opts?: { alive?: () => boolean }) => {
     const data = await api.fabric(scan);
+    if (opts?.alive && !opts.alive()) return;
     setTopo(data);
     setSelectedId((cur) => cur ?? data.nodes.find((n) => n.role === "spine")?.id ?? data.nodes[0]?.id ?? null);
   }, []);
 
-  const loadLive = useCallback(async () => {
+  const loadLive = useCallback(async (opts?: { alive?: () => boolean }) => {
     const data = await api.fabricLive();
+    if (opts?.alive && !opts.alive()) return;
     setLive(data);
   }, []);
 
-  const loadPorts = useCallback(async () => {
+  const loadPorts = useCallback(async (opts?: { alive?: () => boolean }) => {
     const data = await api.fabricPorts({
       hall: hallFilter || undefined,
       role: roleFilter || undefined,
       state: stateFilter || undefined,
       q: query.trim() || undefined,
     });
+    if (opts?.alive && !opts.alive()) return;
     setPorts(data.ports);
     setPortCount(data.count);
   }, [hallFilter, roleFilter, stateFilter, query]);
 
   useEffect(() => {
     let cancelled = false;
+    const alive = () => !cancelled;
     (async () => {
       try {
-        await Promise.all([loadTopo(), loadLive()]);
+        await Promise.all([loadTopo(false, { alive }), loadLive({ alive })]);
       } catch (err) {
         if (!cancelled) setError(err instanceof Error ? err.message : "Failed to load fabric");
       }
     })();
     const id = window.setInterval(() => {
-      loadLive().catch(() => undefined);
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
+      loadLive({ alive }).catch(() => undefined);
     }, 2000);
     return () => {
       cancelled = true;
@@ -326,13 +331,26 @@ export default function NetworkPage() {
 
   useEffect(() => {
     if (tab !== "ports") return;
-    loadPorts().catch((err) => setError(err instanceof Error ? err.message : "Failed to load ports"));
+    let cancelled = false;
+    loadPorts({ alive: () => !cancelled }).catch((err) => {
+      if (!cancelled) setError(err instanceof Error ? err.message : "Failed to load ports");
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [tab, loadPorts]);
 
   useEffect(() => {
-    api.campus()
-      .then((campus) => setCampusHalls((campus.halls || []).map((hall) => hall.name).filter(Boolean)))
+    let stop = false;
+    api
+      .campus()
+      .then((campus) => {
+        if (!stop) setCampusHalls((campus.halls || []).map((hall) => hall.name).filter(Boolean));
+      })
       .catch(() => undefined);
+    return () => {
+      stop = true;
+    };
   }, []);
 
   const clusterOptions = useMemo(() => {
